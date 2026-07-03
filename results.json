@@ -1,0 +1,2266 @@
+{
+ "start": "2026-07-02T04:41:26Z",
+ "end": "2026-07-02T04:44:23Z",
+ "results": [
+  {
+   "model": "claude-opus-4.8",
+   "qid": "q01",
+   "text": "SELECT COUNT(*) FROM orders;",
+   "usage": {
+    "completion_tokens": 19,
+    "prompt_tokens": 377,
+    "total_tokens": 396
+   },
+   "ttft": 4.935073137283325,
+   "total_s": 4.97,
+   "used_temperature": true,
+   "sql": "SELECT COUNT(*) FROM orders",
+   "pass": true
+  },
+  {
+   "model": "claude-opus-4.8",
+   "qid": "q02",
+   "text": "SELECT country FROM customers GROUP BY country ORDER BY COUNT(*) DESC, country ASC LIMIT 3;",
+   "usage": {
+    "completion_tokens": 48,
+    "prompt_tokens": 406,
+    "total_tokens": 454
+   },
+   "ttft": 5.119494915008545,
+   "total_s": 5.32,
+   "used_temperature": true,
+   "sql": "SELECT country FROM customers GROUP BY country ORDER BY COUNT(*) DESC, country ASC LIMIT 3",
+   "pass": true
+  },
+  {
+   "model": "claude-opus-4.8",
+   "qid": "q03",
+   "text": "```sql\nSELECT ROUND(SUM(oi.quantity * oi.unit_price), 2) AS total_revenue\nFROM order_items oi\nJOIN orders o ON o.id = oi.order_id\nWHERE o.status = 'completed';\n```",
+   "usage": {
+    "completion_tokens": 89,
+    "prompt_tokens": 410,
+    "total_tokens": 499
+   },
+   "ttft": 5.290328025817871,
+   "total_s": 5.48,
+   "used_temperature": true,
+   "sql": "SELECT ROUND(SUM(oi.quantity * oi.unit_price), 2) AS total_revenue\nFROM order_items oi\nJOIN orders o ON o.id = oi.order_id\nWHERE o.status = 'completed'",
+   "pass": true
+  },
+  {
+   "model": "claude-opus-4.8",
+   "qid": "q04",
+   "text": "```sql\nSELECT p.category\nFROM order_items oi\nJOIN orders o ON oi.order_id = o.id\nJOIN products p ON oi.product_id = p.id\nWHERE o.status = 'completed'\nGROUP BY p.category\nORDER BY SUM(oi.quantity * oi.unit_price) DESC\nLIMIT 1;\n```",
+   "usage": {
+    "completion_tokens": 125,
+    "prompt_tokens": 387,
+    "total_tokens": 512
+   },
+   "ttft": 6.421501874923706,
+   "total_s": 7.04,
+   "used_temperature": true,
+   "sql": "SELECT p.category\nFROM order_items oi\nJOIN orders o ON oi.order_id = o.id\nJOIN products p ON oi.product_id = p.id\nWHERE o.status = 'completed'\nGROUP BY p.category\nORDER BY SUM(oi.quantity * oi.unit_price) DESC\nLIMIT 1",
+   "pass": true
+  },
+  {
+   "model": "claude-opus-4.8",
+   "qid": "q05",
+   "text": "SELECT c.name\nFROM customers c\nJOIN orders o ON o.customer_id = c.id\nJOIN order_items oi ON oi.order_id = o.id\nWHERE o.status = 'completed'\nGROUP BY c.id\nORDER BY SUM(oi.quantity * oi.unit_price) DESC\nLIMIT 1;",
+   "usage": {
+    "completion_tokens": 120,
+    "prompt_tokens": 388,
+    "total_tokens": 508
+   },
+   "ttft": 5.171864748001099,
+   "total_s": 5.89,
+   "used_temperature": true,
+   "sql": "SELECT c.name\nFROM customers c\nJOIN orders o ON o.customer_id = c.id\nJOIN order_items oi ON oi.order_id = o.id\nWHERE o.status = 'completed'\nGROUP BY c.id\nORDER BY SUM(oi.quantity * oi.unit_price) DESC\nLIMIT 1",
+   "pass": true
+  },
+  {
+   "model": "claude-opus-4.8",
+   "qid": "q06",
+   "text": "SELECT strftime('%Y-%m', created_at) AS month\nFROM orders\nWHERE strftime('%Y', created_at) = '2025'\nGROUP BY month\nORDER BY COUNT(*) DESC, month ASC\nLIMIT 1;",
+   "usage": {
+    "completion_tokens": 91,
+    "prompt_tokens": 409,
+    "total_tokens": 500
+   },
+   "ttft": 5.155281066894531,
+   "total_s": 5.64,
+   "used_temperature": true,
+   "sql": "SELECT strftime('%Y-%m', created_at) AS month\nFROM orders\nWHERE strftime('%Y', created_at) = '2025'\nGROUP BY month\nORDER BY COUNT(*) DESC, month ASC\nLIMIT 1",
+   "pass": true
+  },
+  {
+   "model": "claude-opus-4.8",
+   "qid": "q07",
+   "text": "```sql\nSELECT ROUND(AVG(order_value), 2) AS avg_order_value\nFROM (\n  SELECT o.id, SUM(oi.quantity * oi.unit_price) AS order_value\n  FROM orders o\n  JOIN order_items oi ON oi.order_id = o.id\n  WHERE o.status = 'completed'\n  GROUP BY o.id\n) t;\n```",
+   "usage": {
+    "completion_tokens": 136,
+    "prompt_tokens": 412,
+    "total_tokens": 548
+   },
+   "ttft": 2.9874119758605957,
+   "total_s": 3.92,
+   "used_temperature": true,
+   "sql": "SELECT ROUND(AVG(order_value), 2) AS avg_order_value\nFROM (\n  SELECT o.id, SUM(oi.quantity * oi.unit_price) AS order_value\n  FROM orders o\n  JOIN order_items oi ON oi.order_id = o.id\n  WHERE o.status = 'completed'\n  GROUP BY o.id\n) t",
+   "pass": true
+  },
+  {
+   "model": "claude-opus-4.8",
+   "qid": "q08",
+   "text": "SELECT COUNT(*) FROM customers WHERE id NOT IN (SELECT customer_id FROM orders);",
+   "usage": {
+    "completion_tokens": 43,
+    "prompt_tokens": 379,
+    "total_tokens": 422
+   },
+   "ttft": 2.491615056991577,
+   "total_s": 2.6,
+   "used_temperature": true,
+   "sql": "SELECT COUNT(*) FROM customers WHERE id NOT IN (SELECT customer_id FROM orders)",
+   "pass": true
+  },
+  {
+   "model": "claude-opus-4.8",
+   "qid": "q09",
+   "text": "```sql\nSELECT category, name FROM (\n  SELECT p.category, p.name,\n         ROW_NUMBER() OVER (\n           PARTITION BY p.category\n           ORDER BY COALESCE(SUM(oi.quantity), 0) DESC, p.name ASC\n         ) AS rn\n  FROM products p\n  LEFT JOIN order_items oi ON oi.product_id = p.id\n  GROUP BY p.id, p.category, p.name\n) t\nWHERE rn = 1\nORDER BY category;\n```",
+   "usage": {
+    "completion_tokens": 182,
+    "prompt_tokens": 410,
+    "total_tokens": 592
+   },
+   "ttft": 2.4444708824157715,
+   "total_s": 4.7,
+   "used_temperature": true,
+   "sql": "SELECT category, name FROM (\n  SELECT p.category, p.name,\n         ROW_NUMBER() OVER (\n           PARTITION BY p.category\n           ORDER BY COALESCE(SUM(oi.quantity), 0) DESC, p.name ASC\n         ) AS rn\n  FROM products p\n  LEFT JOIN order_items oi ON oi.product_id = p.id\n  GROUP BY p.id, p.category, p.name\n) t\nWHERE rn = 1\nORDER BY category",
+   "pass": true
+  },
+  {
+   "model": "claude-opus-4.8",
+   "qid": "q10",
+   "text": "```sql\nSELECT ROUND(\n  CAST(SUM(CASE WHEN order_count >= 2 THEN 1 ELSE 0 END) AS REAL) / COUNT(*),\n  2\n)\nFROM (\n  SELECT customer_id, COUNT(*) AS order_count\n  FROM orders\n  WHERE status = 'completed'\n  GROUP BY customer_id\n);\n```",
+   "usage": {
+    "completion_tokens": 138,
+    "prompt_tokens": 412,
+    "total_tokens": 550
+   },
+   "ttft": 2.3446249961853027,
+   "total_s": 3.28,
+   "used_temperature": true,
+   "sql": "SELECT ROUND(\n  CAST(SUM(CASE WHEN order_count >= 2 THEN 1 ELSE 0 END) AS REAL) / COUNT(*),\n  2\n)\nFROM (\n  SELECT customer_id, COUNT(*) AS order_count\n  FROM orders\n  WHERE status = 'completed'\n  GROUP BY customer_id\n)",
+   "pass": true
+  },
+  {
+   "model": "claude-sonnet-5",
+   "qid": "q01",
+   "text": "SELECT COUNT(*) FROM orders;",
+   "usage": {
+    "completion_tokens": 8,
+    "prompt_tokens": 202,
+    "total_tokens": 210
+   },
+   "ttft": 6.11838698387146,
+   "total_s": 6.12,
+   "used_temperature": true,
+   "sql": "SELECT COUNT(*) FROM orders",
+   "pass": true
+  },
+  {
+   "model": "claude-sonnet-5",
+   "qid": "q02",
+   "text": "```sql\nSELECT country\nFROM customers\nGROUP BY country\nORDER BY COUNT(*) DESC, country ASC\nLIMIT 3;\n```",
+   "usage": {
+    "completion_tokens": 28,
+    "prompt_tokens": 224,
+    "total_tokens": 252
+   },
+   "ttft": 3.433972120285034,
+   "total_s": 3.43,
+   "used_temperature": true,
+   "sql": "SELECT country\nFROM customers\nGROUP BY country\nORDER BY COUNT(*) DESC, country ASC\nLIMIT 3",
+   "pass": true
+  },
+  {
+   "model": "claude-sonnet-5",
+   "qid": "q03",
+   "text": "SELECT ROUND(SUM(oi.quantity * oi.unit_price), 2)\nFROM order_items oi\nJOIN orders o ON o.id = oi.order_id\nWHERE o.status = 'completed';",
+   "usage": {
+    "completion_tokens": 39,
+    "prompt_tokens": 224,
+    "total_tokens": 263
+   },
+   "ttft": 4.668297052383423,
+   "total_s": 4.87,
+   "used_temperature": true,
+   "sql": "SELECT ROUND(SUM(oi.quantity * oi.unit_price), 2)\nFROM order_items oi\nJOIN orders o ON o.id = oi.order_id\nWHERE o.status = 'completed'",
+   "pass": true
+  },
+  {
+   "model": "claude-sonnet-5",
+   "qid": "q04",
+   "text": "```sql\nSELECT p.category\nFROM order_items oi\nJOIN products p ON p.id = oi.product_id\nJOIN orders o ON o.id = oi.order_id\nWHERE o.status = 'completed'\nGROUP BY p.category\nORDER BY SUM(oi.quantity * oi.unit_price) DESC\nLIMIT 1;\n```",
+   "usage": {
+    "completion_tokens": 64,
+    "prompt_tokens": 212,
+    "total_tokens": 276
+   },
+   "ttft": 3.6930959224700928,
+   "total_s": 3.79,
+   "used_temperature": true,
+   "sql": "SELECT p.category\nFROM order_items oi\nJOIN products p ON p.id = oi.product_id\nJOIN orders o ON o.id = oi.order_id\nWHERE o.status = 'completed'\nGROUP BY p.category\nORDER BY SUM(oi.quantity * oi.unit_price) DESC\nLIMIT 1",
+   "pass": true
+  },
+  {
+   "model": "claude-sonnet-5",
+   "qid": "q05",
+   "text": "SELECT c.name\nFROM customers c\nJOIN orders o ON o.customer_id = c.id\nJOIN order_items oi ON oi.order_id = o.id\nWHERE o.status = 'completed'\nGROUP BY c.id, c.name\nORDER BY SUM(oi.quantity * oi.unit_price) DESC\nLIMIT 1;",
+   "usage": {
+    "completion_tokens": 60,
+    "prompt_tokens": 210,
+    "total_tokens": 270
+   },
+   "ttft": 4.627466201782227,
+   "total_s": 4.82,
+   "used_temperature": true,
+   "sql": "SELECT c.name\nFROM customers c\nJOIN orders o ON o.customer_id = c.id\nJOIN order_items oi ON oi.order_id = o.id\nWHERE o.status = 'completed'\nGROUP BY c.id, c.name\nORDER BY SUM(oi.quantity * oi.unit_price) DESC\nLIMIT 1",
+   "pass": true
+  },
+  {
+   "model": "claude-sonnet-5",
+   "qid": "q06",
+   "text": "```sql\nSELECT strftime('%Y-%m', created_at) AS month\nFROM orders\nWHERE strftime('%Y', created_at) = '2025'\nGROUP BY month\nORDER BY COUNT(*) DESC, month ASC\nLIMIT 1;\n```",
+   "usage": {
+    "completion_tokens": 53,
+    "prompt_tokens": 223,
+    "total_tokens": 276
+   },
+   "ttft": 5.796133041381836,
+   "total_s": 6.07,
+   "used_temperature": true,
+   "sql": "SELECT strftime('%Y-%m', created_at) AS month\nFROM orders\nWHERE strftime('%Y', created_at) = '2025'\nGROUP BY month\nORDER BY COUNT(*) DESC, month ASC\nLIMIT 1",
+   "pass": true
+  },
+  {
+   "model": "claude-sonnet-5",
+   "qid": "q07",
+   "text": "SELECT ROUND(AVG(order_total), 2)\nFROM (\n    SELECT oi.order_id, SUM(oi.quantity * oi.unit_price) AS order_total\n    FROM orders o\n    JOIN order_items oi ON oi.order_id = o.id\n    WHERE o.status = 'completed'\n    GROUP BY oi.order_id\n);",
+   "usage": {
+    "completion_tokens": 67,
+    "prompt_tokens": 228,
+    "total_tokens": 295
+   },
+   "ttft": 3.924820899963379,
+   "total_s": 4.12,
+   "used_temperature": true,
+   "sql": "SELECT ROUND(AVG(order_total), 2)\nFROM (\n    SELECT oi.order_id, SUM(oi.quantity * oi.unit_price) AS order_total\n    FROM orders o\n    JOIN order_items oi ON oi.order_id = o.id\n    WHERE o.status = 'completed'\n    GROUP BY oi.order_id\n)",
+   "pass": true
+  },
+  {
+   "model": "claude-sonnet-5",
+   "qid": "q08",
+   "text": "SELECT COUNT(*) FROM customers WHERE id NOT IN (SELECT customer_id FROM orders);",
+   "usage": {
+    "completion_tokens": 21,
+    "prompt_tokens": 204,
+    "total_tokens": 225
+   },
+   "ttft": 2.6543309688568115,
+   "total_s": 2.79,
+   "used_temperature": true,
+   "sql": "SELECT COUNT(*) FROM customers WHERE id NOT IN (SELECT customer_id FROM orders)",
+   "pass": true
+  },
+  {
+   "model": "claude-sonnet-5",
+   "qid": "q09",
+   "text": "```sql\nWITH product_sales AS (\n  SELECT p.category AS category, p.name AS name, SUM(oi.quantity) AS total_qty\n  FROM products p\n  JOIN order_items oi ON oi.product_id = p.id\n  GROUP BY p.id, p.category, p.name\n),\nranked AS (\n  SELECT category, name,\n         ROW_NUMBER() OVER (PARTITION BY category ORDER BY total_qty DESC, name ASC) AS rn\n  FROM product_sales\n)\nSELECT category, name\nFROM ranked\nWHERE rn = 1\nORDER BY category;\n```",
+   "usage": {
+    "completion_tokens": 116,
+    "prompt_tokens": 232,
+    "total_tokens": 348
+   },
+   "ttft": 6.41295599937439,
+   "total_s": 6.84,
+   "used_temperature": true,
+   "sql": "WITH product_sales AS (\n  SELECT p.category AS category, p.name AS name, SUM(oi.quantity) AS total_qty\n  FROM products p\n  JOIN order_items oi ON oi.product_id = p.id\n  GROUP BY p.id, p.category, p.name\n),\nranked AS (\n  SELECT category, name,\n         ROW_NUMBER() OVER (PARTITION BY category ORDER BY total_qty DESC, name ASC) AS rn\n  FROM product_sales\n)\nSELECT category, name\nFROM ranked\nWHERE rn = 1\nORDER BY category",
+   "pass": true
+  },
+  {
+   "model": "claude-sonnet-5",
+   "qid": "q10",
+   "text": "SELECT ROUND(CAST(SUM(CASE WHEN cnt >= 2 THEN 1 ELSE 0 END) AS REAL) / COUNT(*), 2)\nFROM (\n  SELECT customer_id, COUNT(*) AS cnt\n  FROM orders\n  WHERE status = 'completed'\n  GROUP BY customer_id\n) t;",
+   "usage": {
+    "completion_tokens": 57,
+    "prompt_tokens": 227,
+    "total_tokens": 284
+   },
+   "ttft": 4.442559003829956,
+   "total_s": 4.52,
+   "used_temperature": true,
+   "sql": "SELECT ROUND(CAST(SUM(CASE WHEN cnt >= 2 THEN 1 ELSE 0 END) AS REAL) / COUNT(*), 2)\nFROM (\n  SELECT customer_id, COUNT(*) AS cnt\n  FROM orders\n  WHERE status = 'completed'\n  GROUP BY customer_id\n) t",
+   "pass": true
+  },
+  {
+   "model": "gpt-5.5",
+   "qid": "q01",
+   "text": "SELECT COUNT(*) FROM orders;",
+   "usage": {
+    "completion_tokens": 10,
+    "completion_tokens_details": {
+     "accepted_prediction_tokens": 0,
+     "audio_tokens": 0,
+     "reasoning_tokens": 0,
+     "rejected_prediction_tokens": 0
+    },
+    "prompt_tokens": 168,
+    "prompt_tokens_details": {
+     "audio_tokens": 0,
+     "cached_tokens": 0
+    },
+    "total_tokens": 178
+   },
+   "ttft": 2.9950220584869385,
+   "total_s": 4.5,
+   "used_temperature": true,
+   "sql": "SELECT COUNT(*) FROM orders",
+   "pass": true
+  },
+  {
+   "model": "gpt-5.5",
+   "qid": "q02",
+   "text": "SELECT country\nFROM customers\nGROUP BY country\nORDER BY COUNT(*) DESC, country ASC\nLIMIT 3;",
+   "usage": {
+    "completion_tokens": 55,
+    "completion_tokens_details": {
+     "accepted_prediction_tokens": 0,
+     "audio_tokens": 0,
+     "reasoning_tokens": 22,
+     "rejected_prediction_tokens": 0
+    },
+    "prompt_tokens": 184,
+    "prompt_tokens_details": {
+     "audio_tokens": 0,
+     "cached_tokens": 0
+    },
+    "total_tokens": 239
+   },
+   "ttft": 3.6491169929504395,
+   "total_s": 3.82,
+   "used_temperature": true,
+   "sql": "SELECT country\nFROM customers\nGROUP BY country\nORDER BY COUNT(*) DESC, country ASC\nLIMIT 3",
+   "pass": true
+  },
+  {
+   "model": "gpt-5.5",
+   "qid": "q03",
+   "text": "SELECT ROUND(COALESCE(SUM(oi.quantity * oi.unit_price), 0), 2) AS total_revenue\nFROM orders o\nJOIN order_items oi ON oi.order_id = o.id\nWHERE o.status = 'completed';",
+   "usage": {
+    "completion_tokens": 125,
+    "completion_tokens_details": {
+     "accepted_prediction_tokens": 0,
+     "audio_tokens": 0,
+     "reasoning_tokens": 65,
+     "rejected_prediction_tokens": 0
+    },
+    "prompt_tokens": 185,
+    "prompt_tokens_details": {
+     "audio_tokens": 0,
+     "cached_tokens": 0
+    },
+    "total_tokens": 310
+   },
+   "ttft": 3.6746110916137695,
+   "total_s": 4.36,
+   "used_temperature": true,
+   "sql": "SELECT ROUND(COALESCE(SUM(oi.quantity * oi.unit_price), 0), 2) AS total_revenue\nFROM orders o\nJOIN order_items oi ON oi.order_id = o.id\nWHERE o.status = 'completed'",
+   "pass": true
+  },
+  {
+   "model": "gpt-5.5",
+   "qid": "q04",
+   "text": "SELECT p.category\nFROM orders o\nJOIN order_items oi ON oi.order_id = o.id\nJOIN products p ON p.id = oi.product_id\nWHERE o.status = 'completed'\nGROUP BY p.category\nORDER BY SUM(oi.quantity * oi.unit_price) DESC\nLIMIT 1;",
+   "usage": {
+    "completion_tokens": 123,
+    "completion_tokens_details": {
+     "accepted_prediction_tokens": 0,
+     "audio_tokens": 0,
+     "reasoning_tokens": 53,
+     "rejected_prediction_tokens": 0
+    },
+    "prompt_tokens": 172,
+    "prompt_tokens_details": {
+     "audio_tokens": 0,
+     "cached_tokens": 0
+    },
+    "total_tokens": 295
+   },
+   "ttft": 3.5990703105926514,
+   "total_s": 4.53,
+   "used_temperature": true,
+   "sql": "SELECT p.category\nFROM orders o\nJOIN order_items oi ON oi.order_id = o.id\nJOIN products p ON p.id = oi.product_id\nWHERE o.status = 'completed'\nGROUP BY p.category\nORDER BY SUM(oi.quantity * oi.unit_price) DESC\nLIMIT 1",
+   "pass": true
+  },
+  {
+   "model": "gpt-5.5",
+   "qid": "q05",
+   "text": "SELECT c.name\nFROM customers c\nJOIN orders o ON o.customer_id = c.id\nJOIN order_items oi ON oi.order_id = o.id\nWHERE o.status = 'completed'\nGROUP BY c.id, c.name\nORDER BY SUM(oi.quantity * oi.unit_price) DESC\nLIMIT 1;",
+   "usage": {
+    "completion_tokens": 121,
+    "completion_tokens_details": {
+     "accepted_prediction_tokens": 0,
+     "audio_tokens": 0,
+     "reasoning_tokens": 48,
+     "rejected_prediction_tokens": 0
+    },
+    "prompt_tokens": 172,
+    "prompt_tokens_details": {
+     "audio_tokens": 0,
+     "cached_tokens": 0
+    },
+    "total_tokens": 293
+   },
+   "ttft": 3.607051134109497,
+   "total_s": 4.37,
+   "used_temperature": true,
+   "sql": "SELECT c.name\nFROM customers c\nJOIN orders o ON o.customer_id = c.id\nJOIN order_items oi ON oi.order_id = o.id\nWHERE o.status = 'completed'\nGROUP BY c.id, c.name\nORDER BY SUM(oi.quantity * oi.unit_price) DESC\nLIMIT 1",
+   "pass": true
+  },
+  {
+   "model": "gpt-5.5",
+   "qid": "q06",
+   "text": "SELECT strftime('%Y-%m', created_at) AS month\nFROM orders\nWHERE created_at >= '2025-01-01' AND created_at < '2026-01-01'\nGROUP BY month\nORDER BY COUNT(*) DESC, month ASC\nLIMIT 1;",
+   "usage": {
+    "completion_tokens": 181,
+    "completion_tokens_details": {
+     "accepted_prediction_tokens": 0,
+     "audio_tokens": 0,
+     "reasoning_tokens": 113,
+     "rejected_prediction_tokens": 0
+    },
+    "prompt_tokens": 187,
+    "prompt_tokens_details": {
+     "audio_tokens": 0,
+     "cached_tokens": 0
+    },
+    "total_tokens": 368
+   },
+   "ttft": 5.013292074203491,
+   "total_s": 6.13,
+   "used_temperature": true,
+   "sql": "SELECT strftime('%Y-%m', created_at) AS month\nFROM orders\nWHERE created_at >= '2025-01-01' AND created_at < '2026-01-01'\nGROUP BY month\nORDER BY COUNT(*) DESC, month ASC\nLIMIT 1",
+   "pass": true
+  },
+  {
+   "model": "gpt-5.5",
+   "qid": "q07",
+   "text": "SELECT ROUND(AVG(order_value), 2)\nFROM (\n  SELECT o.id, SUM(oi.quantity * oi.unit_price) AS order_value\n  FROM orders o\n  JOIN order_items oi ON oi.order_id = o.id\n  WHERE o.status = 'completed'\n  GROUP BY o.id\n);",
+   "usage": {
+    "completion_tokens": 144,
+    "completion_tokens_details": {
+     "accepted_prediction_tokens": 0,
+     "audio_tokens": 0,
+     "reasoning_tokens": 71,
+     "rejected_prediction_tokens": 0
+    },
+    "prompt_tokens": 191,
+    "prompt_tokens_details": {
+     "audio_tokens": 0,
+     "cached_tokens": 0
+    },
+    "total_tokens": 335
+   },
+   "ttft": 4.4370739459991455,
+   "total_s": 6.38,
+   "used_temperature": true,
+   "sql": "SELECT ROUND(AVG(order_value), 2)\nFROM (\n  SELECT o.id, SUM(oi.quantity * oi.unit_price) AS order_value\n  FROM orders o\n  JOIN order_items oi ON oi.order_id = o.id\n  WHERE o.status = 'completed'\n  GROUP BY o.id\n)",
+   "pass": true
+  },
+  {
+   "model": "gpt-5.5",
+   "qid": "q08",
+   "text": "SELECT COUNT(*) FROM customers c WHERE NOT EXISTS (SELECT 1 FROM orders o WHERE o.customer_id = c.id);",
+   "usage": {
+    "completion_tokens": 56,
+    "completion_tokens_details": {
+     "accepted_prediction_tokens": 0,
+     "audio_tokens": 0,
+     "reasoning_tokens": 22,
+     "rejected_prediction_tokens": 0
+    },
+    "prompt_tokens": 169,
+    "prompt_tokens_details": {
+     "audio_tokens": 0,
+     "cached_tokens": 0
+    },
+    "total_tokens": 225
+   },
+   "ttft": 3.1960792541503906,
+   "total_s": 3.67,
+   "used_temperature": true,
+   "sql": "SELECT COUNT(*) FROM customers c WHERE NOT EXISTS (SELECT 1 FROM orders o WHERE o.customer_id = c.id)",
+   "pass": true
+  },
+  {
+   "model": "gpt-5.5",
+   "qid": "q09",
+   "text": "WITH totals AS (\n  SELECT\n    p.category,\n    p.name,\n    COALESCE(SUM(oi.quantity), 0) AS total_quantity\n  FROM products AS p\n  LEFT JOIN order_items AS oi\n    ON oi.product_id = p.id\n  GROUP BY p.id, p.category, p.name\n),\nranked AS (\n  SELECT\n    category,\n    name,\n    ROW_NUMBER() OVER (\n      PARTITION BY category\n      ORDER BY total_quantity DESC, name ASC\n    ) AS rn\n  FROM totals\n)\nSELECT category, name\nFROM ranked\nWHERE rn = 1;",
+   "usage": {
+    "completion_tokens": 495,
+    "completion_tokens_details": {
+     "accepted_prediction_tokens": 0,
+     "audio_tokens": 0,
+     "reasoning_tokens": 358,
+     "rejected_prediction_tokens": 0
+    },
+    "prompt_tokens": 190,
+    "prompt_tokens_details": {
+     "audio_tokens": 0,
+     "cached_tokens": 0
+    },
+    "total_tokens": 685
+   },
+   "ttft": 7.629694223403931,
+   "total_s": 9.25,
+   "used_temperature": true,
+   "sql": "WITH totals AS (\n  SELECT\n    p.category,\n    p.name,\n    COALESCE(SUM(oi.quantity), 0) AS total_quantity\n  FROM products AS p\n  LEFT JOIN order_items AS oi\n    ON oi.product_id = p.id\n  GROUP BY p.id, p.category, p.name\n),\nranked AS (\n  SELECT\n    category,\n    name,\n    ROW_NUMBER() OVER (\n      PARTITION BY category\n      ORDER BY total_quantity DESC, name ASC\n    ) AS rn\n  FROM totals\n)\nSELECT category, name\nFROM ranked\nWHERE rn = 1",
+   "pass": true
+  },
+  {
+   "model": "gpt-5.5",
+   "qid": "q10",
+   "text": "SELECT ROUND(1.0 * SUM(CASE WHEN completed_orders >= 2 THEN 1 ELSE 0 END) / COUNT(*), 2)\nFROM (\n  SELECT customer_id, COUNT(*) AS completed_orders\n  FROM orders\n  WHERE status = 'completed'\n  GROUP BY customer_id\n);",
+   "usage": {
+    "completion_tokens": 260,
+    "completion_tokens_details": {
+     "accepted_prediction_tokens": 0,
+     "audio_tokens": 0,
+     "reasoning_tokens": 188,
+     "rejected_prediction_tokens": 0
+    },
+    "prompt_tokens": 190,
+    "prompt_tokens_details": {
+     "audio_tokens": 0,
+     "cached_tokens": 0
+    },
+    "total_tokens": 450
+   },
+   "ttft": 4.948793888092041,
+   "total_s": 5.8,
+   "used_temperature": true,
+   "sql": "SELECT ROUND(1.0 * SUM(CASE WHEN completed_orders >= 2 THEN 1 ELSE 0 END) / COUNT(*), 2)\nFROM (\n  SELECT customer_id, COUNT(*) AS completed_orders\n  FROM orders\n  WHERE status = 'completed'\n  GROUP BY customer_id\n)",
+   "pass": true
+  },
+  {
+   "model": "gemini-3.1-pro",
+   "qid": "q01",
+   "text": "SELECT COUNT(*) FROM orders;",
+   "usage": {
+    "completion_tokens": 237,
+    "completion_tokens_details": {
+     "reasoning_tokens": 231
+    },
+    "prompt_tokens": 178,
+    "total_tokens": 415
+   },
+   "ttft": 4.550472974777222,
+   "total_s": 4.79,
+   "used_temperature": true,
+   "sql": "SELECT COUNT(*) FROM orders",
+   "pass": true
+  },
+  {
+   "model": "gemini-3.1-pro",
+   "qid": "q02",
+   "text": "SELECT country FROM customers GROUP BY country ORDER BY COUNT(*) DESC, country ASC LIMIT 3;",
+   "usage": {
+    "completion_tokens": 241,
+    "completion_tokens_details": {
+     "reasoning_tokens": 222
+    },
+    "prompt_tokens": 193,
+    "total_tokens": 434
+   },
+   "ttft": 4.339826822280884,
+   "total_s": 4.51,
+   "used_temperature": true,
+   "sql": "SELECT country FROM customers GROUP BY country ORDER BY COUNT(*) DESC, country ASC LIMIT 3",
+   "pass": true
+  },
+  {
+   "model": "gemini-3.1-pro",
+   "qid": "q03",
+   "text": "SELECT ROUND(SUM(order_items.quantity * order_items.unit_price), 2) FROM orders JOIN order_items ON orders.id = order_items.order_id WHERE orders.status = 'completed';",
+   "usage": {
+    "completion_tokens": 364,
+    "completion_tokens_details": {
+     "reasoning_tokens": 316
+    },
+    "prompt_tokens": 196,
+    "total_tokens": 560
+   },
+   "ttft": 5.330968141555786,
+   "total_s": 5.67,
+   "used_temperature": true,
+   "sql": "SELECT ROUND(SUM(order_items.quantity * order_items.unit_price), 2) FROM orders JOIN order_items ON orders.id = order_items.order_id WHERE orders.status = 'completed'",
+   "pass": true
+  },
+  {
+   "model": "gemini-3.1-pro",
+   "qid": "q04",
+   "text": "SELECT products.category FROM products JOIN order_items ON products.id = order_items.product_id JOIN orders ON order_items.order_id = orders.id WHERE orders.status = 'completed' GROUP BY products.category ORDER BY SUM(order_items.quantity * order_items.unit_price) DESC LIMIT 1",
+   "usage": {
+    "completion_tokens": 697,
+    "completion_tokens_details": {
+     "reasoning_tokens": 626
+    },
+    "prompt_tokens": 182,
+    "total_tokens": 879
+   },
+   "ttft": 7.709551811218262,
+   "total_s": 8.06,
+   "used_temperature": true,
+   "sql": "SELECT products.category FROM products JOIN order_items ON products.id = order_items.product_id JOIN orders ON order_items.order_id = orders.id WHERE orders.status = 'completed' GROUP BY products.category ORDER BY SUM(order_items.quantity * order_items.unit_price) DESC LIMIT 1",
+   "pass": true
+  },
+  {
+   "model": "gemini-3.1-pro",
+   "qid": "q05",
+   "text": "SELECT customers.name FROM customers JOIN orders ON customers.id = orders.customer_id JOIN order_items ON orders.id = order_items.order_id WHERE orders.status = 'completed' GROUP BY customers.id ORDER BY SUM(order_items.quantity * order_items.unit_price) DESC LIMIT 1",
+   "usage": {
+    "completion_tokens": 829,
+    "completion_tokens_details": {
+     "reasoning_tokens": 760
+    },
+    "prompt_tokens": 184,
+    "total_tokens": 1013
+   },
+   "ttft": 8.1439049243927,
+   "total_s": 8.53,
+   "used_temperature": true,
+   "sql": "SELECT customers.name FROM customers JOIN orders ON customers.id = orders.customer_id JOIN order_items ON orders.id = order_items.order_id WHERE orders.status = 'completed' GROUP BY customers.id ORDER BY SUM(order_items.quantity * order_items.unit_price) DESC LIMIT 1",
+   "pass": true
+  },
+  {
+   "model": "gemini-3.1-pro",
+   "qid": "q06",
+   "text": "SELECT strftime('%Y-%m', created_at) FROM orders WHERE strftime('%Y', created_at) = '2025' GROUP BY strftime('%Y-%m', created_at) ORDER BY COUNT(*) DESC, strftime('%Y-%m', created_at) ASC LIMIT 1",
+   "usage": {
+    "completion_tokens": 1323,
+    "completion_tokens_details": {
+     "reasoning_tokens": 1258
+    },
+    "prompt_tokens": 202,
+    "total_tokens": 1525
+   },
+   "ttft": 13.986662864685059,
+   "total_s": 14.34,
+   "used_temperature": true,
+   "sql": "SELECT strftime('%Y-%m', created_at) FROM orders WHERE strftime('%Y', created_at) = '2025' GROUP BY strftime('%Y-%m', created_at) ORDER BY COUNT(*) DESC, strftime('%Y-%m', created_at) ASC LIMIT 1",
+   "pass": true
+  },
+  {
+   "model": "gemini-3.1-pro",
+   "qid": "q07",
+   "text": "SELECT ROUND(AVG(order_value), 2) FROM (SELECT SUM(quantity * unit_price) AS order_value FROM orders JOIN order_items ON orders.id = order_items.order_id WHERE status = 'completed' GROUP BY orders.id)",
+   "usage": {
+    "completion_tokens": 1070,
+    "completion_tokens_details": {
+     "reasoning_tokens": 1013
+    },
+    "prompt_tokens": 203,
+    "total_tokens": 1273
+   },
+   "ttft": 10.15383505821228,
+   "total_s": 10.6,
+   "used_temperature": true,
+   "sql": "SELECT ROUND(AVG(order_value), 2) FROM (SELECT SUM(quantity * unit_price) AS order_value FROM orders JOIN order_items ON orders.id = order_items.order_id WHERE status = 'completed' GROUP BY orders.id)",
+   "pass": true
+  },
+  {
+   "model": "gemini-3.1-pro",
+   "qid": "q08",
+   "text": "SELECT COUNT(*) FROM customers WHERE id NOT IN (SELECT customer_id FROM orders)",
+   "usage": {
+    "completion_tokens": 252,
+    "completion_tokens_details": {
+     "reasoning_tokens": 235
+    },
+    "prompt_tokens": 179,
+    "total_tokens": 431
+   },
+   "ttft": 4.027505159378052,
+   "total_s": 4.15,
+   "used_temperature": true,
+   "sql": "SELECT COUNT(*) FROM customers WHERE id NOT IN (SELECT customer_id FROM orders)",
+   "pass": true
+  },
+  {
+   "model": "gemini-3.1-pro",
+   "qid": "q09",
+   "text": "SELECT category, name FROM (SELECT p.category, p.name, ROW_NUMBER() OVER (PARTITION BY p.category ORDER BY SUM(oi.quantity) DESC, p.name ASC) AS rn FROM products p JOIN order_items oi ON p.id = oi.product_id GROUP BY p.id) WHERE rn = 1",
+   "usage": {
+    "completion_tokens": 1978,
+    "completion_tokens_details": {
+     "reasoning_tokens": 1905
+    },
+    "prompt_tokens": 200,
+    "total_tokens": 2178
+   },
+   "ttft": 17.55047297477722,
+   "total_s": 18.1,
+   "used_temperature": true,
+   "sql": "SELECT category, name FROM (SELECT p.category, p.name, ROW_NUMBER() OVER (PARTITION BY p.category ORDER BY SUM(oi.quantity) DESC, p.name ASC) AS rn FROM products p JOIN order_items oi ON p.id = oi.product_id GROUP BY p.id) WHERE rn = 1",
+   "pass": true
+  },
+  {
+   "model": "gemini-3.1-pro",
+   "qid": "q10",
+   "text": "SELECT ROUND(AVG(CASE WHEN c >= 2 THEN 1.0 ELSE 0.0 END), 2) FROM (SELECT customer_id, COUNT(*) AS c FROM orders WHERE status = 'completed' GROUP BY customer_id)",
+   "usage": {
+    "completion_tokens": 1457,
+    "completion_tokens_details": {
+     "reasoning_tokens": 1406
+    },
+    "prompt_tokens": 200,
+    "total_tokens": 1657
+   },
+   "ttft": 12.402982950210571,
+   "total_s": 12.8,
+   "used_temperature": true,
+   "sql": "SELECT ROUND(AVG(CASE WHEN c >= 2 THEN 1.0 ELSE 0.0 END), 2) FROM (SELECT customer_id, COUNT(*) AS c FROM orders WHERE status = 'completed' GROUP BY customer_id)",
+   "pass": true
+  },
+  {
+   "model": "deepseek-v4-pro",
+   "qid": "q01",
+   "text": "SELECT COUNT(*) FROM orders;",
+   "usage": null,
+   "ttft": 2.675647020339966,
+   "total_s": 2.68,
+   "used_temperature": true,
+   "sql": "SELECT COUNT(*) FROM orders",
+   "pass": true
+  },
+  {
+   "model": "deepseek-v4-pro",
+   "qid": "q02",
+   "text": "SELECT country FROM customers GROUP BY country ORDER BY COUNT(*) DESC, country ASC LIMIT 3;",
+   "usage": null,
+   "ttft": 4.152623891830444,
+   "total_s": 4.34,
+   "used_temperature": true,
+   "sql": "SELECT country FROM customers GROUP BY country ORDER BY COUNT(*) DESC, country ASC LIMIT 3",
+   "pass": true
+  },
+  {
+   "model": "deepseek-v4-pro",
+   "qid": "q03",
+   "text": "SELECT ROUND(SUM(oi.quantity * oi.unit_price), 2) \nFROM order_items oi \nJOIN orders o ON oi.order_id = o.id \nWHERE o.status = 'completed';",
+   "usage": null,
+   "ttft": 5.427907228469849,
+   "total_s": 5.83,
+   "used_temperature": true,
+   "sql": "SELECT ROUND(SUM(oi.quantity * oi.unit_price), 2) \nFROM order_items oi \nJOIN orders o ON oi.order_id = o.id \nWHERE o.status = 'completed'",
+   "pass": true
+  },
+  {
+   "model": "deepseek-v4-pro",
+   "qid": "q04",
+   "text": "SELECT p.category\nFROM order_items oi\nJOIN orders o ON oi.order_id = o.id\nJOIN products p ON oi.product_id = p.id\nWHERE o.status = 'completed'\nGROUP BY p.category\nORDER BY SUM(oi.quantity * oi.unit_price) DESC\nLIMIT 1;",
+   "usage": null,
+   "ttft": 3.1379849910736084,
+   "total_s": 3.6,
+   "used_temperature": true,
+   "sql": "SELECT p.category\nFROM order_items oi\nJOIN orders o ON oi.order_id = o.id\nJOIN products p ON oi.product_id = p.id\nWHERE o.status = 'completed'\nGROUP BY p.category\nORDER BY SUM(oi.quantity * oi.unit_price) DESC\nLIMIT 1",
+   "pass": true
+  },
+  {
+   "model": "deepseek-v4-pro",
+   "qid": "q05",
+   "text": "SELECT c.name\nFROM customers c\nJOIN orders o ON c.id = o.customer_id\nJOIN order_items oi ON o.id = oi.order_id\nWHERE o.status = 'completed'\nGROUP BY c.id, c.name\nORDER BY SUM(oi.quantity * oi.unit_price) DESC\nLIMIT 1;",
+   "usage": null,
+   "ttft": 4.324778079986572,
+   "total_s": 4.72,
+   "used_temperature": true,
+   "sql": "SELECT c.name\nFROM customers c\nJOIN orders o ON c.id = o.customer_id\nJOIN order_items oi ON o.id = oi.order_id\nWHERE o.status = 'completed'\nGROUP BY c.id, c.name\nORDER BY SUM(oi.quantity * oi.unit_price) DESC\nLIMIT 1",
+   "pass": true
+  },
+  {
+   "model": "deepseek-v4-pro",
+   "qid": "q06",
+   "text": "SELECT strftime('%Y-%m', created_at) AS month\nFROM orders\nWHERE strftime('%Y', created_at) = '2025'\nGROUP BY month\nORDER BY COUNT(*) DESC, month ASC\nLIMIT 1;",
+   "usage": null,
+   "ttft": 5.846270799636841,
+   "total_s": 6.33,
+   "used_temperature": true,
+   "sql": "SELECT strftime('%Y-%m', created_at) AS month\nFROM orders\nWHERE strftime('%Y', created_at) = '2025'\nGROUP BY month\nORDER BY COUNT(*) DESC, month ASC\nLIMIT 1",
+   "pass": true
+  },
+  {
+   "model": "deepseek-v4-pro",
+   "qid": "q07",
+   "text": "SELECT ROUND(AVG(order_total), 2) AS avg_order_value\nFROM (\n    SELECT o.id, SUM(oi.quantity * oi.unit_price) AS order_total\n    FROM orders o\n    JOIN order_items oi ON o.id = oi.order_id\n    WHERE o.status = 'completed'\n    GROUP BY o.id\n);",
+   "usage": null,
+   "ttft": 7.1084840297698975,
+   "total_s": 7.62,
+   "used_temperature": true,
+   "sql": "SELECT ROUND(AVG(order_total), 2) AS avg_order_value\nFROM (\n    SELECT o.id, SUM(oi.quantity * oi.unit_price) AS order_total\n    FROM orders o\n    JOIN order_items oi ON o.id = oi.order_id\n    WHERE o.status = 'completed'\n    GROUP BY o.id\n)",
+   "pass": true
+  },
+  {
+   "model": "deepseek-v4-pro",
+   "qid": "q08",
+   "text": "SELECT COUNT(*) FROM customers WHERE id NOT IN (SELECT customer_id FROM orders);",
+   "usage": null,
+   "ttft": 3.8942110538482666,
+   "total_s": 3.97,
+   "used_temperature": true,
+   "sql": "SELECT COUNT(*) FROM customers WHERE id NOT IN (SELECT customer_id FROM orders)",
+   "pass": true
+  },
+  {
+   "model": "deepseek-v4-pro",
+   "qid": "q09",
+   "text": "WITH sales AS (\n  SELECT p.category, p.name, SUM(oi.quantity) AS qty\n  FROM products p\n  JOIN order_items oi ON p.id = oi.product_id\n  GROUP BY p.id, p.category, p.name\n)\nSELECT category, name\nFROM (\n  SELECT category, name, ROW_NUMBER() OVER (PARTITION BY category ORDER BY qty DESC, name ASC) AS rn\n  FROM sales\n)\nWHERE rn = 1;",
+   "usage": null,
+   "ttft": 12.108670234680176,
+   "total_s": 12.95,
+   "used_temperature": true,
+   "sql": "WITH sales AS (\n  SELECT p.category, p.name, SUM(oi.quantity) AS qty\n  FROM products p\n  JOIN order_items oi ON p.id = oi.product_id\n  GROUP BY p.id, p.category, p.name\n)\nSELECT category, name\nFROM (\n  SELECT category, name, ROW_NUMBER() OVER (PARTITION BY category ORDER BY qty DESC, name ASC) AS rn\n  FROM sales\n)\nWHERE rn = 1",
+   "pass": true
+  },
+  {
+   "model": "deepseek-v4-pro",
+   "qid": "q10",
+   "text": "WITH completed_orders AS (\n    SELECT customer_id, COUNT(*) AS order_count\n    FROM orders\n    WHERE status = 'completed'\n    GROUP BY customer_id\n)\nSELECT ROUND(1.0 * SUM(order_count >= 2) / COUNT(*), 2)\nFROM completed_orders;",
+   "usage": null,
+   "ttft": 11.095030069351196,
+   "total_s": 11.64,
+   "used_temperature": true,
+   "sql": "WITH completed_orders AS (\n    SELECT customer_id, COUNT(*) AS order_count\n    FROM orders\n    WHERE status = 'completed'\n    GROUP BY customer_id\n)\nSELECT ROUND(1.0 * SUM(order_count >= 2) / COUNT(*), 2)\nFROM completed_orders",
+   "pass": true
+  },
+  {
+   "model": "kimi-k2.7-code",
+   "qid": "q01",
+   "text": "SELECT COUNT(*) FROM orders;",
+   "usage": null,
+   "ttft": 2.436026096343994,
+   "total_s": 2.53,
+   "used_temperature": true,
+   "sql": "SELECT COUNT(*) FROM orders",
+   "pass": true
+  },
+  {
+   "model": "kimi-k2.7-code",
+   "qid": "q02",
+   "text": "SELECT country FROM customers GROUP BY country ORDER BY COUNT(*) DESC, country ASC LIMIT 3",
+   "usage": null,
+   "ttft": 3.207617998123169,
+   "total_s": 3.64,
+   "used_temperature": true,
+   "sql": "SELECT country FROM customers GROUP BY country ORDER BY COUNT(*) DESC, country ASC LIMIT 3",
+   "pass": true
+  },
+  {
+   "model": "kimi-k2.7-code",
+   "qid": "q03",
+   "text": "SELECT COALESCE(ROUND(SUM(oi.quantity * oi.unit_price), 2), 0) FROM orders o JOIN order_items oi ON o.id = oi.order_id WHERE o.status = 'completed';",
+   "usage": null,
+   "ttft": 4.669901132583618,
+   "total_s": 5.17,
+   "used_temperature": true,
+   "sql": "SELECT COALESCE(ROUND(SUM(oi.quantity * oi.unit_price), 2), 0) FROM orders o JOIN order_items oi ON o.id = oi.order_id WHERE o.status = 'completed'",
+   "pass": true
+  },
+  {
+   "model": "kimi-k2.7-code",
+   "qid": "q04",
+   "text": "SELECT p.category FROM products p JOIN order_items oi ON p.id = oi.product_id JOIN orders o ON oi.order_id = o.id WHERE o.status = 'completed' GROUP BY p.category ORDER BY SUM(oi.quantity * oi.unit_price) DESC LIMIT 1;",
+   "usage": null,
+   "ttft": 3.2913730144500732,
+   "total_s": 3.72,
+   "used_temperature": true,
+   "sql": "SELECT p.category FROM products p JOIN order_items oi ON p.id = oi.product_id JOIN orders o ON oi.order_id = o.id WHERE o.status = 'completed' GROUP BY p.category ORDER BY SUM(oi.quantity * oi.unit_price) DESC LIMIT 1",
+   "pass": true
+  },
+  {
+   "model": "kimi-k2.7-code",
+   "qid": "q05",
+   "text": "SELECT c.name\nFROM customers c\nJOIN orders o ON c.id = o.customer_id\nJOIN order_items oi ON o.id = oi.order_id\nWHERE o.status = 'completed'\nGROUP BY c.id, c.name\nORDER BY SUM(oi.quantity * oi.unit_price) DESC\nLIMIT 1;",
+   "usage": null,
+   "ttft": 4.940047025680542,
+   "total_s": 5.95,
+   "used_temperature": true,
+   "sql": "SELECT c.name\nFROM customers c\nJOIN orders o ON c.id = o.customer_id\nJOIN order_items oi ON o.id = oi.order_id\nWHERE o.status = 'completed'\nGROUP BY c.id, c.name\nORDER BY SUM(oi.quantity * oi.unit_price) DESC\nLIMIT 1",
+   "pass": true
+  },
+  {
+   "model": "kimi-k2.7-code",
+   "qid": "q06",
+   "text": "SELECT strftime('%Y-%m', created_at) AS month FROM orders WHERE strftime('%Y', created_at) = '2025' GROUP BY month ORDER BY COUNT(*) DESC, month ASC LIMIT 1;",
+   "usage": null,
+   "ttft": 3.6050779819488525,
+   "total_s": 3.85,
+   "used_temperature": true,
+   "sql": "SELECT strftime('%Y-%m', created_at) AS month FROM orders WHERE strftime('%Y', created_at) = '2025' GROUP BY month ORDER BY COUNT(*) DESC, month ASC LIMIT 1",
+   "pass": true
+  },
+  {
+   "model": "kimi-k2.7-code",
+   "qid": "q07",
+   "text": "SELECT ROUND(AVG(order_value), 2)\nFROM (\n    SELECT o.id, SUM(oi.quantity * oi.unit_price) AS order_value\n    FROM orders o\n    JOIN order_items oi ON o.id = oi.order_id\n    WHERE o.status = 'completed'\n    GROUP BY o.id\n)",
+   "usage": null,
+   "ttft": 3.7990119457244873,
+   "total_s": 4.08,
+   "used_temperature": true,
+   "sql": "SELECT ROUND(AVG(order_value), 2)\nFROM (\n    SELECT o.id, SUM(oi.quantity * oi.unit_price) AS order_value\n    FROM orders o\n    JOIN order_items oi ON o.id = oi.order_id\n    WHERE o.status = 'completed'\n    GROUP BY o.id\n)",
+   "pass": true
+  },
+  {
+   "model": "kimi-k2.7-code",
+   "qid": "q08",
+   "text": "SELECT COUNT(*) FROM customers c WHERE NOT EXISTS (SELECT 1 FROM orders o WHERE o.customer_id = c.id);",
+   "usage": null,
+   "ttft": 3.6800761222839355,
+   "total_s": 4.35,
+   "used_temperature": true,
+   "sql": "SELECT COUNT(*) FROM customers c WHERE NOT EXISTS (SELECT 1 FROM orders o WHERE o.customer_id = c.id)",
+   "pass": true
+  },
+  {
+   "model": "kimi-k2.7-code",
+   "qid": "q09",
+   "text": "WITH product_sales AS (\n    SELECT \n        p.category,\n        p.name AS product_name,\n        COALESCE(SUM(oi.quantity), 0) AS total_qty\n    FROM products p\n    LEFT JOIN order_items oi ON p.id = oi.product_id\n    GROUP BY p.id, p.category, p.name\n),\nranked AS (\n    SELECT \n        category,\n        product_name,\n        ROW_NUMBER() OVER (\n            PARTITION BY category \n            ORDER BY total_qty DESC, product_name ASC\n        ) AS rn\n    FROM product_sales\n)\nSELECT category, product_name\nFROM ranked\nWHERE rn = 1;",
+   "usage": null,
+   "ttft": 9.502397060394287,
+   "total_s": 10.06,
+   "used_temperature": true,
+   "sql": "WITH product_sales AS (\n    SELECT \n        p.category,\n        p.name AS product_name,\n        COALESCE(SUM(oi.quantity), 0) AS total_qty\n    FROM products p\n    LEFT JOIN order_items oi ON p.id = oi.product_id\n    GROUP BY p.id, p.category, p.name\n),\nranked AS (\n    SELECT \n        category,\n        product_name,\n        ROW_NUMBER() OVER (\n            PARTITION BY category \n            ORDER BY total_qty DESC, product_name ASC\n        ) AS rn\n    FROM product_sales\n)\nSELECT category, product_name\nFROM ranked\nWHERE rn = 1",
+   "pass": true
+  },
+  {
+   "model": "kimi-k2.7-code",
+   "qid": "q10",
+   "text": "SELECT ROUND(CAST(SUM(CASE WHEN order_count >= 2 THEN 1 ELSE 0 END) AS REAL) / COUNT(*), 2)\nFROM (\n  SELECT customer_id, COUNT(*) AS order_count\n  FROM orders\n  WHERE status = 'completed'\n  GROUP BY customer_id\n);",
+   "usage": null,
+   "ttft": 4.641891241073608,
+   "total_s": 5.26,
+   "used_temperature": true,
+   "sql": "SELECT ROUND(CAST(SUM(CASE WHEN order_count >= 2 THEN 1 ELSE 0 END) AS REAL) / COUNT(*), 2)\nFROM (\n  SELECT customer_id, COUNT(*) AS order_count\n  FROM orders\n  WHERE status = 'completed'\n  GROUP BY customer_id\n)",
+   "pass": true
+  },
+  {
+   "model": "qwen3.7-plus",
+   "qid": "q01",
+   "text": "SELECT COUNT(*) FROM orders;",
+   "usage": {
+    "completion_tokens": 180,
+    "completion_tokens_details": {
+     "reasoning_tokens": 169,
+     "text_tokens": 180
+    },
+    "prompt_tokens": 178,
+    "prompt_tokens_details": {
+     "cached_tokens": 0,
+     "text_tokens": 178
+    },
+    "total_tokens": 358
+   },
+   "ttft": 6.661421060562134,
+   "total_s": 6.85,
+   "used_temperature": true,
+   "sql": "SELECT COUNT(*) FROM orders",
+   "pass": true
+  },
+  {
+   "model": "qwen3.7-plus",
+   "qid": "q02",
+   "text": "SELECT country FROM customers GROUP BY country ORDER BY COUNT(id) DESC, country ASC LIMIT 3;",
+   "usage": {
+    "completion_tokens": 683,
+    "completion_tokens_details": {
+     "reasoning_tokens": 658,
+     "text_tokens": 683
+    },
+    "prompt_tokens": 194,
+    "prompt_tokens_details": {
+     "cached_tokens": 0,
+     "text_tokens": 194
+    },
+    "total_tokens": 877
+   },
+   "ttft": 16.303300857543945,
+   "total_s": 16.78,
+   "used_temperature": true,
+   "sql": "SELECT country FROM customers GROUP BY country ORDER BY COUNT(id) DESC, country ASC LIMIT 3",
+   "pass": true
+  },
+  {
+   "model": "qwen3.7-plus",
+   "qid": "q03",
+   "text": "SELECT ROUND(SUM(oi.quantity * oi.unit_price), 2) FROM orders o JOIN order_items oi ON o.id = oi.order_id WHERE o.status = 'completed'",
+   "usage": {
+    "completion_tokens": 578,
+    "completion_tokens_details": {
+     "reasoning_tokens": 537,
+     "text_tokens": 578
+    },
+    "prompt_tokens": 195,
+    "prompt_tokens_details": {
+     "cached_tokens": 0,
+     "text_tokens": 195
+    },
+    "total_tokens": 773
+   },
+   "ttft": 13.030570983886719,
+   "total_s": 13.88,
+   "used_temperature": true,
+   "sql": "SELECT ROUND(SUM(oi.quantity * oi.unit_price), 2) FROM orders o JOIN order_items oi ON o.id = oi.order_id WHERE o.status = 'completed'",
+   "pass": true
+  },
+  {
+   "model": "qwen3.7-plus",
+   "qid": "q04",
+   "text": "SELECT p.category\nFROM order_items oi\nJOIN products p ON oi.product_id = p.id\nJOIN orders o ON oi.order_id = o.id\nWHERE o.status = 'completed'\nGROUP BY p.category\nORDER BY SUM(oi.quantity * oi.unit_price) DESC\nLIMIT 1;",
+   "usage": {
+    "completion_tokens": 351,
+    "completion_tokens_details": {
+     "reasoning_tokens": 285,
+     "text_tokens": 351
+    },
+    "prompt_tokens": 182,
+    "prompt_tokens_details": {
+     "cached_tokens": 0,
+     "text_tokens": 182
+    },
+    "total_tokens": 533
+   },
+   "ttft": 8.976357698440552,
+   "total_s": 10.41,
+   "used_temperature": true,
+   "sql": "SELECT p.category\nFROM order_items oi\nJOIN products p ON oi.product_id = p.id\nJOIN orders o ON oi.order_id = o.id\nWHERE o.status = 'completed'\nGROUP BY p.category\nORDER BY SUM(oi.quantity * oi.unit_price) DESC\nLIMIT 1",
+   "pass": true
+  },
+  {
+   "model": "qwen3.7-plus",
+   "qid": "q05",
+   "text": "SELECT c.name\nFROM customers c\nJOIN orders o ON c.id = o.customer_id\nJOIN order_items oi ON o.id = oi.order_id\nWHERE o.status = 'completed'\nGROUP BY c.id, c.name\nORDER BY SUM(oi.quantity * oi.unit_price) DESC\nLIMIT 1;",
+   "usage": {
+    "completion_tokens": 950,
+    "completion_tokens_details": {
+     "reasoning_tokens": 881,
+     "text_tokens": 950
+    },
+    "prompt_tokens": 183,
+    "prompt_tokens_details": {
+     "cached_tokens": 0,
+     "text_tokens": 183
+    },
+    "total_tokens": 1133
+   },
+   "ttft": 21.76466464996338,
+   "total_s": 22.81,
+   "used_temperature": true,
+   "sql": "SELECT c.name\nFROM customers c\nJOIN orders o ON c.id = o.customer_id\nJOIN order_items oi ON o.id = oi.order_id\nWHERE o.status = 'completed'\nGROUP BY c.id, c.name\nORDER BY SUM(oi.quantity * oi.unit_price) DESC\nLIMIT 1",
+   "pass": true
+  },
+  {
+   "model": "qwen3.7-plus",
+   "qid": "q06",
+   "text": "SELECT SUBSTR(created_at, 1, 7) AS month\nFROM orders\nWHERE SUBSTR(created_at, 1, 4) = '2025'\nGROUP BY SUBSTR(created_at, 1, 7)\nORDER BY COUNT(*) DESC, month ASC\nLIMIT 1;",
+   "usage": {
+    "completion_tokens": 446,
+    "completion_tokens_details": {
+     "reasoning_tokens": 376,
+     "text_tokens": 446
+    },
+    "prompt_tokens": 199,
+    "prompt_tokens_details": {
+     "cached_tokens": 0,
+     "text_tokens": 199
+    },
+    "total_tokens": 645
+   },
+   "ttft": 12.17839002609253,
+   "total_s": 13.97,
+   "used_temperature": true,
+   "sql": "SELECT SUBSTR(created_at, 1, 7) AS month\nFROM orders\nWHERE SUBSTR(created_at, 1, 4) = '2025'\nGROUP BY SUBSTR(created_at, 1, 7)\nORDER BY COUNT(*) DESC, month ASC\nLIMIT 1",
+   "pass": true
+  },
+  {
+   "model": "qwen3.7-plus",
+   "qid": "q07",
+   "text": "SELECT ROUND(AVG(order_value), 2)\nFROM (\n    SELECT o.id, SUM(oi.quantity * oi.unit_price) AS order_value\n    FROM orders o\n    JOIN order_items oi ON o.id = oi.order_id\n    WHERE o.status = 'completed'\n    GROUP BY o.id\n)",
+   "usage": {
+    "completion_tokens": 329,
+    "completion_tokens_details": {
+     "reasoning_tokens": 258,
+     "text_tokens": 329
+    },
+    "prompt_tokens": 201,
+    "prompt_tokens_details": {
+     "cached_tokens": 0,
+     "text_tokens": 201
+    },
+    "total_tokens": 530
+   },
+   "ttft": 8.69261622428894,
+   "total_s": 10.38,
+   "used_temperature": true,
+   "sql": "SELECT ROUND(AVG(order_value), 2)\nFROM (\n    SELECT o.id, SUM(oi.quantity * oi.unit_price) AS order_value\n    FROM orders o\n    JOIN order_items oi ON o.id = oi.order_id\n    WHERE o.status = 'completed'\n    GROUP BY o.id\n)",
+   "pass": true
+  },
+  {
+   "model": "qwen3.7-plus",
+   "qid": "q08",
+   "text": "SELECT COUNT(*) FROM customers WHERE id NOT IN (SELECT customer_id FROM orders);",
+   "usage": {
+    "completion_tokens": 371,
+    "completion_tokens_details": {
+     "reasoning_tokens": 350,
+     "text_tokens": 371
+    },
+    "prompt_tokens": 179,
+    "prompt_tokens_details": {
+     "cached_tokens": 0,
+     "text_tokens": 179
+    },
+    "total_tokens": 550
+   },
+   "ttft": 10.915326356887817,
+   "total_s": 10.92,
+   "used_temperature": true,
+   "sql": "SELECT COUNT(*) FROM customers WHERE id NOT IN (SELECT customer_id FROM orders)",
+   "pass": true
+  },
+  {
+   "model": "qwen3.7-plus",
+   "qid": "q09",
+   "text": "WITH product_sales AS (\n    SELECT\n        p.category,\n        p.name AS product_name,\n        SUM(oi.quantity) AS total_quantity\n    FROM order_items oi\n    JOIN products p ON oi.product_id = p.id\n    GROUP BY p.category, p.name\n),\nranked AS (\n    SELECT\n        category,\n        product_name,\n        ROW_NUMBER() OVER (\n            PARTITION BY category\n            ORDER BY total_quantity DESC, product_name ASC\n        ) AS rn\n    FROM product_sales\n)\nSELECT category, product_name\nFROM ranked\nWHERE rn = 1;",
+   "usage": {
+    "completion_tokens": 551,
+    "completion_tokens_details": {
+     "reasoning_tokens": 417,
+     "text_tokens": 551
+    },
+    "prompt_tokens": 200,
+    "prompt_tokens_details": {
+     "cached_tokens": 0,
+     "text_tokens": 200
+    },
+    "total_tokens": 751
+   },
+   "ttft": 11.72022294998169,
+   "total_s": 14.05,
+   "used_temperature": true,
+   "sql": "WITH product_sales AS (\n    SELECT\n        p.category,\n        p.name AS product_name,\n        SUM(oi.quantity) AS total_quantity\n    FROM order_items oi\n    JOIN products p ON oi.product_id = p.id\n    GROUP BY p.category, p.name\n),\nranked AS (\n    SELECT\n        category,\n        product_name,\n        ROW_NUMBER() OVER (\n            PARTITION BY category\n            ORDER BY total_quantity DESC, product_name ASC\n        ) AS rn\n    FROM product_sales\n)\nSELECT category, product_name\nFROM ranked\nWHERE rn = 1",
+   "pass": true
+  },
+  {
+   "model": "qwen3.7-plus",
+   "qid": "q10",
+   "text": "WITH customer_order_counts AS (\n    SELECT customer_id, COUNT(*) AS order_count\n    FROM orders\n    WHERE status = 'completed'\n    GROUP BY customer_id\n)\nSELECT ROUND(\n    CAST(SUM(CASE WHEN order_count >= 2 THEN 1 ELSE 0 END) AS REAL) / COUNT(*),\n    2\n)\nFROM customer_order_counts;",
+   "usage": {
+    "completion_tokens": 718,
+    "completion_tokens_details": {
+     "reasoning_tokens": 632,
+     "text_tokens": 718
+    },
+    "prompt_tokens": 200,
+    "prompt_tokens_details": {
+     "cached_tokens": 0,
+     "text_tokens": 200
+    },
+    "total_tokens": 918
+   },
+   "ttft": 15.482123851776123,
+   "total_s": 16.74,
+   "used_temperature": true,
+   "sql": "WITH customer_order_counts AS (\n    SELECT customer_id, COUNT(*) AS order_count\n    FROM orders\n    WHERE status = 'completed'\n    GROUP BY customer_id\n)\nSELECT ROUND(\n    CAST(SUM(CASE WHEN order_count >= 2 THEN 1 ELSE 0 END) AS REAL) / COUNT(*),\n    2\n)\nFROM customer_order_counts",
+   "pass": true
+  },
+  {
+   "model": "glm-5.2",
+   "qid": "q01",
+   "text": "SELECT COUNT(*) FROM orders;",
+   "usage": null,
+   "ttft": 3.380279064178467,
+   "total_s": 3.68,
+   "used_temperature": true,
+   "sql": "SELECT COUNT(*) FROM orders",
+   "pass": true
+  },
+  {
+   "model": "glm-5.2",
+   "qid": "q02",
+   "text": "SELECT country FROM customers GROUP BY country ORDER BY COUNT(id) DESC, country ASC LIMIT 3;",
+   "usage": null,
+   "ttft": 6.127701044082642,
+   "total_s": 6.39,
+   "used_temperature": true,
+   "sql": "SELECT country FROM customers GROUP BY country ORDER BY COUNT(id) DESC, country ASC LIMIT 3",
+   "pass": true
+  },
+  {
+   "model": "glm-5.2",
+   "qid": "q03",
+   "text": "SELECT ROUND(SUM(oi.quantity * oi.unit_price), 2) FROM order_items oi JOIN orders o ON oi.order_id = o.id WHERE LOWER(o.status) = 'completed'",
+   "usage": null,
+   "ttft": 10.008212089538574,
+   "total_s": 10.5,
+   "used_temperature": true,
+   "sql": "SELECT ROUND(SUM(oi.quantity * oi.unit_price), 2) FROM order_items oi JOIN orders o ON oi.order_id = o.id WHERE LOWER(o.status) = 'completed'",
+   "pass": true
+  },
+  {
+   "model": "glm-5.2",
+   "qid": "q04",
+   "text": "SELECT p.category\nFROM order_items oi\nJOIN orders o ON oi.order_id = o.id\nJOIN products p ON oi.product_id = p.id\nWHERE o.status = 'completed'\nGROUP BY p.category\nORDER BY SUM(oi.quantity * oi.unit_price) DESC\nLIMIT 1;",
+   "usage": null,
+   "ttft": 5.503888130187988,
+   "total_s": 5.84,
+   "used_temperature": true,
+   "sql": "SELECT p.category\nFROM order_items oi\nJOIN orders o ON oi.order_id = o.id\nJOIN products p ON oi.product_id = p.id\nWHERE o.status = 'completed'\nGROUP BY p.category\nORDER BY SUM(oi.quantity * oi.unit_price) DESC\nLIMIT 1",
+   "pass": true
+  },
+  {
+   "model": "glm-5.2",
+   "qid": "q05",
+   "text": "SELECT c.name\nFROM customers c\nJOIN orders o ON o.customer_id = c.id\nJOIN order_items oi ON oi.order_id = o.id\nWHERE LOWER(o.status) = 'completed'\nGROUP BY c.id, c.name\nORDER BY SUM(oi.quantity * oi.unit_price) DESC\nLIMIT 1;",
+   "usage": null,
+   "ttft": 18.278444051742554,
+   "total_s": 19.93,
+   "used_temperature": true,
+   "sql": "SELECT c.name\nFROM customers c\nJOIN orders o ON o.customer_id = c.id\nJOIN order_items oi ON oi.order_id = o.id\nWHERE LOWER(o.status) = 'completed'\nGROUP BY c.id, c.name\nORDER BY SUM(oi.quantity * oi.unit_price) DESC\nLIMIT 1",
+   "pass": true
+  },
+  {
+   "model": "glm-5.2",
+   "qid": "q06",
+   "text": "```sql\nSELECT strftime('%Y-%m', created_at) AS month\nFROM orders\nWHERE created_at >= '2025-01-01' AND created_at < '2026-01-01'\nGROUP BY month\nORDER BY COUNT(*) DESC, month ASC\nLIMIT 1;\n```",
+   "usage": null,
+   "ttft": 10.70001769065857,
+   "total_s": 11.28,
+   "used_temperature": true,
+   "sql": "SELECT strftime('%Y-%m', created_at) AS month\nFROM orders\nWHERE created_at >= '2025-01-01' AND created_at < '2026-01-01'\nGROUP BY month\nORDER BY COUNT(*) DESC, month ASC\nLIMIT 1",
+   "pass": true
+  },
+  {
+   "model": "glm-5.2",
+   "qid": "q07",
+   "text": "SELECT ROUND(AVG(order_value), 2) FROM (SELECT SUM(oi.quantity * oi.unit_price) AS order_value FROM orders o JOIN order_items oi ON o.id = oi.order_id WHERE o.status = 'completed' GROUP BY o.id);",
+   "usage": null,
+   "ttft": 21.36076021194458,
+   "total_s": 21.77,
+   "used_temperature": true,
+   "sql": "SELECT ROUND(AVG(order_value), 2) FROM (SELECT SUM(oi.quantity * oi.unit_price) AS order_value FROM orders o JOIN order_items oi ON o.id = oi.order_id WHERE o.status = 'completed' GROUP BY o.id)",
+   "pass": true
+  },
+  {
+   "model": "glm-5.2",
+   "qid": "q08",
+   "text": "SELECT COUNT(*) FROM customers WHERE id NOT IN (SELECT customer_id FROM orders);",
+   "usage": null,
+   "ttft": 4.197508811950684,
+   "total_s": 4.41,
+   "used_temperature": true,
+   "sql": "SELECT COUNT(*) FROM customers WHERE id NOT IN (SELECT customer_id FROM orders)",
+   "pass": true
+  },
+  {
+   "model": "glm-5.2",
+   "qid": "q09",
+   "text": "```sql\nWITH ProductSales AS (\n    SELECT p.category, p.name, COALESCE(SUM(oi.quantity), 0) AS total_qty\n    FROM products p\n    LEFT JOIN order_items oi ON p.id = oi.product_id\n    GROUP BY p.id, p.category, p.name\n),\nRankedProducts AS (\n    SELECT category, name, ROW_NUMBER() OVER (PARTITION BY category ORDER BY total_qty DESC, name ASC) AS rn\n    FROM ProductSales\n)\nSELECT category, name\nFROM RankedProducts\nWHERE rn = 1;\n```",
+   "usage": null,
+   "ttft": 44.45684027671814,
+   "total_s": 45.36,
+   "used_temperature": true,
+   "sql": "WITH ProductSales AS (\n    SELECT p.category, p.name, COALESCE(SUM(oi.quantity), 0) AS total_qty\n    FROM products p\n    LEFT JOIN order_items oi ON p.id = oi.product_id\n    GROUP BY p.id, p.category, p.name\n),\nRankedProducts AS (\n    SELECT category, name, ROW_NUMBER() OVER (PARTITION BY category ORDER BY total_qty DESC, name ASC) AS rn\n    FROM ProductSales\n)\nSELECT category, name\nFROM RankedProducts\nWHERE rn = 1",
+   "pass": true
+  },
+  {
+   "model": "glm-5.2",
+   "qid": "q10",
+   "text": "WITH completed_counts AS (\n  SELECT customer_id, COUNT(*) AS cnt\n  FROM orders\n  WHERE status = 'completed'\n  GROUP BY customer_id\n)\nSELECT ROUND(\n  (SELECT COUNT(*) FROM completed_counts WHERE cnt >= 2) * 1.0 /\n  NULLIF((SELECT COUNT(*) FROM completed_counts WHERE cnt >= 1), 0)\n, 2);",
+   "usage": null,
+   "ttft": 11.33247184753418,
+   "total_s": 12.07,
+   "used_temperature": true,
+   "sql": "WITH completed_counts AS (\n  SELECT customer_id, COUNT(*) AS cnt\n  FROM orders\n  WHERE status = 'completed'\n  GROUP BY customer_id\n)\nSELECT ROUND(\n  (SELECT COUNT(*) FROM completed_counts WHERE cnt >= 2) * 1.0 /\n  NULLIF((SELECT COUNT(*) FROM completed_counts WHERE cnt >= 1), 0)\n, 2)",
+   "pass": true
+  },
+  {
+   "model": "deepseek-v4-flash",
+   "qid": "q01",
+   "text": "SELECT COUNT(*) FROM orders;",
+   "usage": {
+    "completion_tokens": 38,
+    "completion_tokens_details": {
+     "reasoning_tokens": 30
+    },
+    "prompt_tokens": 169,
+    "prompt_tokens_details": {
+     "cached_tokens": 0
+    },
+    "total_tokens": 207
+   },
+   "ttft": 1.8697538375854492,
+   "total_s": 1.9,
+   "used_temperature": true,
+   "sql": "SELECT COUNT(*) FROM orders",
+   "pass": true
+  },
+  {
+   "model": "deepseek-v4-flash",
+   "qid": "q02",
+   "text": "SELECT country FROM customers GROUP BY country ORDER BY COUNT(*) DESC, country ASC LIMIT 3",
+   "usage": {
+    "completion_tokens": 88,
+    "completion_tokens_details": {
+     "reasoning_tokens": 67
+    },
+    "prompt_tokens": 185,
+    "prompt_tokens_details": {
+     "cached_tokens": 0
+    },
+    "total_tokens": 273
+   },
+   "ttft": 2.266300916671753,
+   "total_s": 2.62,
+   "used_temperature": true,
+   "sql": "SELECT country FROM customers GROUP BY country ORDER BY COUNT(*) DESC, country ASC LIMIT 3",
+   "pass": true
+  },
+  {
+   "model": "deepseek-v4-flash",
+   "qid": "q03",
+   "text": "SELECT ROUND(SUM(oi.quantity * oi.unit_price), 2) AS total_revenue\nFROM orders o\nJOIN order_items oi ON o.id = oi.order_id\nWHERE o.status = 'completed';",
+   "usage": {
+    "completion_tokens": 129,
+    "completion_tokens_details": {
+     "reasoning_tokens": 77
+    },
+    "prompt_tokens": 186,
+    "prompt_tokens_details": {
+     "cached_tokens": 0
+    },
+    "total_tokens": 315
+   },
+   "ttft": 1.7191581726074219,
+   "total_s": 2.19,
+   "used_temperature": true,
+   "sql": "SELECT ROUND(SUM(oi.quantity * oi.unit_price), 2) AS total_revenue\nFROM orders o\nJOIN order_items oi ON o.id = oi.order_id\nWHERE o.status = 'completed'",
+   "pass": true
+  },
+  {
+   "model": "deepseek-v4-flash",
+   "qid": "q04",
+   "text": "SELECT p.category FROM orders o JOIN order_items oi ON o.id = oi.order_id JOIN products p ON oi.product_id = p.id WHERE o.status = 'completed' GROUP BY p.category ORDER BY SUM(oi.quantity * oi.unit_price) DESC LIMIT 1;",
+   "usage": {
+    "completion_tokens": 252,
+    "completion_tokens_details": {
+     "reasoning_tokens": 189
+    },
+    "prompt_tokens": 173,
+    "prompt_tokens_details": {
+     "cached_tokens": 0
+    },
+    "total_tokens": 425
+   },
+   "ttft": 3.313070058822632,
+   "total_s": 3.63,
+   "used_temperature": true,
+   "sql": "SELECT p.category FROM orders o JOIN order_items oi ON o.id = oi.order_id JOIN products p ON oi.product_id = p.id WHERE o.status = 'completed' GROUP BY p.category ORDER BY SUM(oi.quantity * oi.unit_price) DESC LIMIT 1",
+   "pass": true
+  },
+  {
+   "model": "deepseek-v4-flash",
+   "qid": "q05",
+   "text": "SELECT c.name\nFROM customers c\nJOIN orders o ON c.id = o.customer_id\nJOIN order_items oi ON o.id = oi.order_id\nWHERE o.status = 'completed'\nGROUP BY c.id, c.name\nORDER BY SUM(oi.quantity * oi.unit_price) DESC\nLIMIT 1;",
+   "usage": {
+    "completion_tokens": 194,
+    "completion_tokens_details": {
+     "reasoning_tokens": 120
+    },
+    "prompt_tokens": 174,
+    "prompt_tokens_details": {
+     "cached_tokens": 0
+    },
+    "total_tokens": 368
+   },
+   "ttft": 2.0121006965637207,
+   "total_s": 2.9,
+   "used_temperature": true,
+   "sql": "SELECT c.name\nFROM customers c\nJOIN orders o ON c.id = o.customer_id\nJOIN order_items oi ON o.id = oi.order_id\nWHERE o.status = 'completed'\nGROUP BY c.id, c.name\nORDER BY SUM(oi.quantity * oi.unit_price) DESC\nLIMIT 1",
+   "pass": true
+  },
+  {
+   "model": "deepseek-v4-flash",
+   "qid": "q06",
+   "text": "SELECT strftime('%Y-%m', created_at) AS month FROM orders WHERE created_at LIKE '2025%' GROUP BY month ORDER BY COUNT(*) DESC, month ASC LIMIT 1;",
+   "usage": {
+    "completion_tokens": 351,
+    "completion_tokens_details": {
+     "reasoning_tokens": 309
+    },
+    "prompt_tokens": 190,
+    "prompt_tokens_details": {
+     "cached_tokens": 0
+    },
+    "total_tokens": 541
+   },
+   "ttft": 3.8065128326416016,
+   "total_s": 3.99,
+   "used_temperature": true,
+   "sql": "SELECT strftime('%Y-%m', created_at) AS month FROM orders WHERE created_at LIKE '2025%' GROUP BY month ORDER BY COUNT(*) DESC, month ASC LIMIT 1",
+   "pass": true
+  },
+  {
+   "model": "deepseek-v4-flash",
+   "qid": "q07",
+   "text": "SELECT ROUND(AVG(order_total), 2) FROM (SELECT o.id, SUM(oi.quantity * oi.unit_price) AS order_total FROM orders o JOIN order_items oi ON o.id = oi.order_id WHERE o.status = 'completed' GROUP BY o.id) AS totals;",
+   "usage": {
+    "completion_tokens": 190,
+    "completion_tokens_details": {
+     "reasoning_tokens": 125
+    },
+    "prompt_tokens": 192,
+    "prompt_tokens_details": {
+     "cached_tokens": 0
+    },
+    "total_tokens": 382
+   },
+   "ttft": 3.282804250717163,
+   "total_s": 3.8,
+   "used_temperature": true,
+   "sql": "SELECT ROUND(AVG(order_total), 2) FROM (SELECT o.id, SUM(oi.quantity * oi.unit_price) AS order_total FROM orders o JOIN order_items oi ON o.id = oi.order_id WHERE o.status = 'completed' GROUP BY o.id) AS totals",
+   "pass": true
+  },
+  {
+   "model": "deepseek-v4-flash",
+   "qid": "q08",
+   "text": "SELECT COUNT(*) FROM customers c WHERE NOT EXISTS (SELECT 1 FROM orders o WHERE o.customer_id = c.id);",
+   "usage": {
+    "completion_tokens": 153,
+    "completion_tokens_details": {
+     "reasoning_tokens": 126
+    },
+    "prompt_tokens": 170,
+    "prompt_tokens_details": {
+     "cached_tokens": 0
+    },
+    "total_tokens": 323
+   },
+   "ttft": 2.406425714492798,
+   "total_s": 2.81,
+   "used_temperature": true,
+   "sql": "SELECT COUNT(*) FROM customers c WHERE NOT EXISTS (SELECT 1 FROM orders o WHERE o.customer_id = c.id)",
+   "pass": true
+  },
+  {
+   "model": "deepseek-v4-flash",
+   "qid": "q09",
+   "text": "SELECT category, product_name FROM (\n    SELECT p.category, p.name AS product_name, SUM(oi.quantity) AS total_qty,\n           ROW_NUMBER() OVER (PARTITION BY p.category ORDER BY SUM(oi.quantity) DESC, p.name ASC) AS rn\n    FROM products p\n    JOIN order_items oi ON p.id = oi.product_id\n    GROUP BY p.id, p.category, p.name\n) sub\nWHERE rn = 1;",
+   "usage": {
+    "completion_tokens": 1102,
+    "completion_tokens_details": {
+     "reasoning_tokens": 998
+    },
+    "prompt_tokens": 191,
+    "prompt_tokens_details": {
+     "cached_tokens": 0
+    },
+    "total_tokens": 1293
+   },
+   "ttft": 13.487126111984253,
+   "total_s": 14.25,
+   "used_temperature": true,
+   "sql": "SELECT category, product_name FROM (\n    SELECT p.category, p.name AS product_name, SUM(oi.quantity) AS total_qty,\n           ROW_NUMBER() OVER (PARTITION BY p.category ORDER BY SUM(oi.quantity) DESC, p.name ASC) AS rn\n    FROM products p\n    JOIN order_items oi ON p.id = oi.product_id\n    GROUP BY p.id, p.category, p.name\n) sub\nWHERE rn = 1",
+   "pass": true
+  },
+  {
+   "model": "deepseek-v4-flash",
+   "qid": "q10",
+   "text": "SELECT ROUND(CAST(SUM(CASE WHEN cnt >= 2 THEN 1 ELSE 0 END) AS REAL) / COUNT(*), 2) FROM (SELECT customer_id, COUNT(*) as cnt FROM orders WHERE status = 'completed' GROUP BY customer_id);",
+   "usage": {
+    "completion_tokens": 595,
+    "completion_tokens_details": {
+     "reasoning_tokens": 538
+    },
+    "prompt_tokens": 191,
+    "prompt_tokens_details": {
+     "cached_tokens": 0
+    },
+    "total_tokens": 786
+   },
+   "ttft": 6.636216163635254,
+   "total_s": 7.16,
+   "used_temperature": true,
+   "sql": "SELECT ROUND(CAST(SUM(CASE WHEN cnt >= 2 THEN 1 ELSE 0 END) AS REAL) / COUNT(*), 2) FROM (SELECT customer_id, COUNT(*) as cnt FROM orders WHERE status = 'completed' GROUP BY customer_id)",
+   "pass": true
+  },
+  {
+   "model": "grok-4.1-fast-reasoning",
+   "qid": "q01",
+   "text": "```sql\nSELECT COUNT(*) FROM orders;\n```",
+   "usage": {
+    "completion_tokens": 10,
+    "completion_tokens_details": {
+     "accepted_prediction_tokens": 0,
+     "audio_tokens": 0,
+     "reasoning_tokens": 99,
+     "rejected_prediction_tokens": 0
+    },
+    "cost_in_usd_ticks": 0,
+    "num_sources_used": 0,
+    "prompt_tokens": 162,
+    "prompt_tokens_details": {
+     "audio_tokens": 0,
+     "cached_tokens": 153,
+     "image_tokens": 0,
+     "text_tokens": 162
+    },
+    "total_tokens": 271
+   },
+   "ttft": 12.111150979995728,
+   "total_s": 12.27,
+   "used_temperature": true,
+   "sql": "SELECT COUNT(*) FROM orders",
+   "pass": true
+  },
+  {
+   "model": "grok-4.1-fast-reasoning",
+   "qid": "q02",
+   "text": "```sql\nSELECT country\nFROM customers\nGROUP BY country\nORDER BY COUNT(*) DESC, country ASC\nLIMIT 3;\n```",
+   "usage": {
+    "completion_tokens": 27,
+    "completion_tokens_details": {
+     "accepted_prediction_tokens": 0,
+     "audio_tokens": 0,
+     "reasoning_tokens": 353,
+     "rejected_prediction_tokens": 0
+    },
+    "cost_in_usd_ticks": 0,
+    "num_sources_used": 0,
+    "prompt_tokens": 177,
+    "prompt_tokens_details": {
+     "audio_tokens": 0,
+     "cached_tokens": 153,
+     "image_tokens": 0,
+     "text_tokens": 177
+    },
+    "total_tokens": 557
+   },
+   "ttft": 6.5969719886779785,
+   "total_s": 6.84,
+   "used_temperature": true,
+   "sql": "SELECT country\nFROM customers\nGROUP BY country\nORDER BY COUNT(*) DESC, country ASC\nLIMIT 3",
+   "pass": true
+  },
+  {
+   "model": "grok-4.1-fast-reasoning",
+   "qid": "q03",
+   "text": "```sql\nSELECT ROUND(SUM(oi.quantity * oi.unit_price), 2) FROM order_items oi JOIN orders o ON oi.order_id = o.id WHERE o.status = 'completed';\n```",
+   "usage": {
+    "completion_tokens": 40,
+    "completion_tokens_details": {
+     "accepted_prediction_tokens": 0,
+     "audio_tokens": 0,
+     "reasoning_tokens": 204,
+     "rejected_prediction_tokens": 0
+    },
+    "cost_in_usd_ticks": 0,
+    "num_sources_used": 0,
+    "prompt_tokens": 179,
+    "prompt_tokens_details": {
+     "audio_tokens": 0,
+     "cached_tokens": 300,
+     "image_tokens": 0,
+     "text_tokens": 179
+    },
+    "total_tokens": 423
+   },
+   "ttft": 4.319241762161255,
+   "total_s": 4.75,
+   "used_temperature": true,
+   "sql": "SELECT ROUND(SUM(oi.quantity * oi.unit_price), 2) FROM order_items oi JOIN orders o ON oi.order_id = o.id WHERE o.status = 'completed'",
+   "pass": true
+  },
+  {
+   "model": "grok-4.1-fast-reasoning",
+   "qid": "q04",
+   "text": "```sql\nSELECT p.category\nFROM order_items oi\nJOIN orders o ON oi.order_id = o.id\nJOIN products p ON oi.product_id = p.id\nWHERE o.status = 'completed'\nGROUP BY p.category\nORDER BY SUM(oi.quantity * oi.unit_price) DESC\nLIMIT 1;\n```",
+   "usage": {
+    "completion_tokens": 64,
+    "completion_tokens_details": {
+     "accepted_prediction_tokens": 0,
+     "audio_tokens": 0,
+     "reasoning_tokens": 376,
+     "rejected_prediction_tokens": 0
+    },
+    "cost_in_usd_ticks": 0,
+    "num_sources_used": 0,
+    "prompt_tokens": 166,
+    "prompt_tokens_details": {
+     "audio_tokens": 0,
+     "cached_tokens": 153,
+     "image_tokens": 0,
+     "text_tokens": 166
+    },
+    "total_tokens": 606
+   },
+   "ttft": 8.322254180908203,
+   "total_s": 8.84,
+   "used_temperature": true,
+   "sql": "SELECT p.category\nFROM order_items oi\nJOIN orders o ON oi.order_id = o.id\nJOIN products p ON oi.product_id = p.id\nWHERE o.status = 'completed'\nGROUP BY p.category\nORDER BY SUM(oi.quantity * oi.unit_price) DESC\nLIMIT 1",
+   "pass": true
+  },
+  {
+   "model": "grok-4.1-fast-reasoning",
+   "qid": "q05",
+   "text": "```sql\nSELECT c.name\nFROM customers c\nJOIN orders o ON c.id = o.customer_id\nJOIN order_items oi ON o.id = oi.order_id\nWHERE o.status = 'completed'\nGROUP BY c.id, c.name\nORDER BY SUM(oi.quantity * oi.unit_price) DESC\nLIMIT 1;\n```",
+   "usage": {
+    "completion_tokens": 67,
+    "completion_tokens_details": {
+     "accepted_prediction_tokens": 0,
+     "audio_tokens": 0,
+     "reasoning_tokens": 443,
+     "rejected_prediction_tokens": 0
+    },
+    "cost_in_usd_ticks": 0,
+    "num_sources_used": 0,
+    "prompt_tokens": 166,
+    "prompt_tokens_details": {
+     "audio_tokens": 0,
+     "cached_tokens": 301,
+     "image_tokens": 0,
+     "text_tokens": 166
+    },
+    "total_tokens": 676
+   },
+   "ttft": 8.246793746948242,
+   "total_s": 9.12,
+   "used_temperature": true,
+   "sql": "SELECT c.name\nFROM customers c\nJOIN orders o ON c.id = o.customer_id\nJOIN order_items oi ON o.id = oi.order_id\nWHERE o.status = 'completed'\nGROUP BY c.id, c.name\nORDER BY SUM(oi.quantity * oi.unit_price) DESC\nLIMIT 1",
+   "pass": true
+  },
+  {
+   "model": "grok-4.1-fast-reasoning",
+   "qid": "q06",
+   "text": "```sql\nWITH monthly_orders AS (\n  SELECT strftime('%Y-%m', created_at) AS month,\n         COUNT(*) AS order_count\n  FROM orders\n  WHERE strftime('%Y', created_at) = '2025'\n  GROUP BY month\n)\nSELECT month\nFROM monthly_orders\nWHERE order_count = (SELECT MAX(order_count) FROM monthly_orders)\nORDER BY month\nLIMIT 1;\n```\n\n## Explanation\n\nThe query uses a Common Table Expression (CTE) named `monthly_orders` to aggregate orders by month in 2025. It extracts the year-month string with `strftime('%Y-%m', created_at)` and filters for 2025 using `strftime('%Y', created_at) = '2025'`. The `COUNT(*)` tallies orders per month, grouped by the month string.\n\nThe main query then selects from this CTE, filtering for rows where `order_count` matches the maximum value from the CTE via a subquery. To resolve ties, it orders results by `month` ascending and limits to one row, ensuring the earliest month is returned. This structure efficiently handles the requirements in a single query.",
+   "usage": {
+    "completion_tokens": 233,
+    "completion_tokens_details": {
+     "accepted_prediction_tokens": 0,
+     "audio_tokens": 0,
+     "reasoning_tokens": 462,
+     "rejected_prediction_tokens": 0
+    },
+    "cost_in_usd_ticks": 0,
+    "num_sources_used": 0,
+    "prompt_tokens": 181,
+    "prompt_tokens_details": {
+     "audio_tokens": 0,
+     "cached_tokens": 301,
+     "image_tokens": 0,
+     "text_tokens": 181
+    },
+    "total_tokens": 876
+   },
+   "ttft": 8.54479718208313,
+   "total_s": 12.03,
+   "used_temperature": true,
+   "sql": "WITH monthly_orders AS (\n  SELECT strftime('%Y-%m', created_at) AS month,\n         COUNT(*) AS order_count\n  FROM orders\n  WHERE strftime('%Y', created_at) = '2025'\n  GROUP BY month\n)\nSELECT month\nFROM monthly_orders\nWHERE order_count = (SELECT MAX(order_count) FROM monthly_orders)\nORDER BY month\nLIMIT 1",
+   "pass": true
+  },
+  {
+   "model": "grok-4.1-fast-reasoning",
+   "qid": "q07",
+   "text": "```sql\nSELECT ROUND(AVG(order_value), 2) FROM (\n  SELECT SUM(oi.quantity * oi.unit_price) AS order_value\n  FROM orders o\n  JOIN order_items oi ON o.id = oi.order_id\n  WHERE o.status = 'completed'\n  GROUP BY o.id\n);\n```",
+   "usage": {
+    "completion_tokens": 64,
+    "completion_tokens_details": {
+     "accepted_prediction_tokens": 0,
+     "audio_tokens": 0,
+     "reasoning_tokens": 598,
+     "rejected_prediction_tokens": 0
+    },
+    "cost_in_usd_ticks": 0,
+    "num_sources_used": 0,
+    "prompt_tokens": 185,
+    "prompt_tokens_details": {
+     "audio_tokens": 0,
+     "cached_tokens": 303,
+     "image_tokens": 0,
+     "text_tokens": 185
+    },
+    "total_tokens": 847
+   },
+   "ttft": 11.0845308303833,
+   "total_s": 11.82,
+   "used_temperature": true,
+   "sql": "SELECT ROUND(AVG(order_value), 2) FROM (\n  SELECT SUM(oi.quantity * oi.unit_price) AS order_value\n  FROM orders o\n  JOIN order_items oi ON o.id = oi.order_id\n  WHERE o.status = 'completed'\n  GROUP BY o.id\n)",
+   "pass": true
+  },
+  {
+   "model": "grok-4.1-fast-reasoning",
+   "qid": "q08",
+   "text": "```sql\nSELECT COUNT(*) FROM customers c LEFT JOIN orders o ON c.id = o.customer_id WHERE o.id IS NULL;\n```",
+   "usage": {
+    "completion_tokens": 27,
+    "completion_tokens_details": {
+     "accepted_prediction_tokens": 0,
+     "audio_tokens": 0,
+     "reasoning_tokens": 217,
+     "rejected_prediction_tokens": 0
+    },
+    "cost_in_usd_ticks": 0,
+    "num_sources_used": 0,
+    "prompt_tokens": 163,
+    "prompt_tokens_details": {
+     "audio_tokens": 0,
+     "cached_tokens": 300,
+     "image_tokens": 0,
+     "text_tokens": 163
+    },
+    "total_tokens": 407
+   },
+   "ttft": 5.012257099151611,
+   "total_s": 5.5,
+   "used_temperature": true,
+   "sql": "SELECT COUNT(*) FROM customers c LEFT JOIN orders o ON c.id = o.customer_id WHERE o.id IS NULL",
+   "pass": true
+  },
+  {
+   "model": "grok-4.1-fast-reasoning",
+   "qid": "q09",
+   "text": "```sql\nWITH product_sales AS (\n  SELECT \n    p.category,\n    p.name,\n    SUM(oi.quantity) AS total_qty\n  FROM products p\n  INNER JOIN order_items oi ON p.id = oi.product_id\n  GROUP BY p.id\n)\nSELECT category, name\nFROM (\n  SELECT category, name,\n    ROW_NUMBER() OVER (PARTITION BY category ORDER BY total_qty DESC, name ASC) AS rn\n  FROM product_sales\n) ranked\nWHERE rn = 1;\n```",
+   "usage": {
+    "completion_tokens": 105,
+    "completion_tokens_details": {
+     "accepted_prediction_tokens": 0,
+     "audio_tokens": 0,
+     "reasoning_tokens": 1636,
+     "rejected_prediction_tokens": 0
+    },
+    "cost_in_usd_ticks": 0,
+    "num_sources_used": 0,
+    "prompt_tokens": 183,
+    "prompt_tokens_details": {
+     "audio_tokens": 0,
+     "cached_tokens": 300,
+     "image_tokens": 0,
+     "text_tokens": 183
+    },
+    "total_tokens": 1924
+   },
+   "ttft": 29.81056833267212,
+   "total_s": 30.79,
+   "used_temperature": true,
+   "sql": "WITH product_sales AS (\n  SELECT \n    p.category,\n    p.name,\n    SUM(oi.quantity) AS total_qty\n  FROM products p\n  INNER JOIN order_items oi ON p.id = oi.product_id\n  GROUP BY p.id\n)\nSELECT category, name\nFROM (\n  SELECT category, name,\n    ROW_NUMBER() OVER (PARTITION BY category ORDER BY total_qty DESC, name ASC) AS rn\n  FROM product_sales\n) ranked\nWHERE rn = 1",
+   "pass": true
+  },
+  {
+   "model": "grok-4.1-fast-reasoning",
+   "qid": "q10",
+   "text": "```sql\nSELECT ROUND(COUNT(CASE WHEN order_count >= 2 THEN 1 END) * 1.0 / COUNT(*), 2)\nFROM (\n  SELECT customer_id, COUNT(*) AS order_count\n  FROM orders\n  WHERE status = 'completed'\n  GROUP BY customer_id\n);\n```",
+   "usage": {
+    "completion_tokens": 64,
+    "completion_tokens_details": {
+     "accepted_prediction_tokens": 0,
+     "audio_tokens": 0,
+     "reasoning_tokens": 923,
+     "rejected_prediction_tokens": 0
+    },
+    "cost_in_usd_ticks": 0,
+    "num_sources_used": 0,
+    "prompt_tokens": 184,
+    "prompt_tokens_details": {
+     "audio_tokens": 0,
+     "cached_tokens": 153,
+     "image_tokens": 0,
+     "text_tokens": 184
+    },
+    "total_tokens": 1171
+   },
+   "ttft": 17.14810609817505,
+   "total_s": 17.59,
+   "used_temperature": true,
+   "sql": "SELECT ROUND(COUNT(CASE WHEN order_count >= 2 THEN 1 END) * 1.0 / COUNT(*), 2)\nFROM (\n  SELECT customer_id, COUNT(*) AS order_count\n  FROM orders\n  WHERE status = 'completed'\n  GROUP BY customer_id\n)",
+   "pass": true
+  },
+  {
+   "model": "gpt-5.4-mini",
+   "qid": "q01",
+   "text": "SELECT COUNT(*) AS total_orders\nFROM orders;",
+   "usage": {
+    "completion_tokens": 14,
+    "completion_tokens_details": {
+     "accepted_prediction_tokens": 0,
+     "audio_tokens": 0,
+     "reasoning_tokens": 0,
+     "rejected_prediction_tokens": 0
+    },
+    "prompt_tokens": 168,
+    "prompt_tokens_details": {
+     "audio_tokens": 0,
+     "cached_tokens": 0
+    },
+    "total_tokens": 182
+   },
+   "ttft": 1.745445966720581,
+   "total_s": 1.8,
+   "used_temperature": true,
+   "sql": "SELECT COUNT(*) AS total_orders\nFROM orders",
+   "pass": true
+  },
+  {
+   "model": "gpt-5.4-mini",
+   "qid": "q02",
+   "text": "SELECT country\nFROM customers\nGROUP BY country\nORDER BY COUNT(*) DESC, country ASC\nLIMIT 3;",
+   "usage": {
+    "completion_tokens": 27,
+    "completion_tokens_details": {
+     "accepted_prediction_tokens": 0,
+     "audio_tokens": 0,
+     "reasoning_tokens": 0,
+     "rejected_prediction_tokens": 0
+    },
+    "prompt_tokens": 184,
+    "prompt_tokens_details": {
+     "audio_tokens": 0,
+     "cached_tokens": 0
+    },
+    "total_tokens": 211
+   },
+   "ttft": 2.198495864868164,
+   "total_s": 2.38,
+   "used_temperature": true,
+   "sql": "SELECT country\nFROM customers\nGROUP BY country\nORDER BY COUNT(*) DESC, country ASC\nLIMIT 3",
+   "pass": true
+  },
+  {
+   "model": "gpt-5.4-mini",
+   "qid": "q03",
+   "text": "SELECT ROUND(COALESCE(SUM(oi.quantity * oi.unit_price), 0), 2) AS total_revenue\nFROM orders o\nJOIN order_items oi ON oi.order_id = o.id\nWHERE o.status = 'completed';",
+   "usage": {
+    "completion_tokens": 54,
+    "completion_tokens_details": {
+     "accepted_prediction_tokens": 0,
+     "audio_tokens": 0,
+     "reasoning_tokens": 0,
+     "rejected_prediction_tokens": 0
+    },
+    "prompt_tokens": 185,
+    "prompt_tokens_details": {
+     "audio_tokens": 0,
+     "cached_tokens": 0
+    },
+    "total_tokens": 239
+   },
+   "ttft": 1.9458541870117188,
+   "total_s": 2.11,
+   "used_temperature": true,
+   "sql": "SELECT ROUND(COALESCE(SUM(oi.quantity * oi.unit_price), 0), 2) AS total_revenue\nFROM orders o\nJOIN order_items oi ON oi.order_id = o.id\nWHERE o.status = 'completed'",
+   "pass": true
+  },
+  {
+   "model": "gpt-5.4-mini",
+   "qid": "q04",
+   "text": "SELECT p.category\nFROM orders o\nJOIN order_items oi ON oi.order_id = o.id\nJOIN products p ON p.id = oi.product_id\nWHERE o.status = 'completed'\nGROUP BY p.category\nORDER BY SUM(oi.quantity * oi.unit_price) DESC\nLIMIT 1;",
+   "usage": {
+    "completion_tokens": 64,
+    "completion_tokens_details": {
+     "accepted_prediction_tokens": 0,
+     "audio_tokens": 0,
+     "reasoning_tokens": 0,
+     "rejected_prediction_tokens": 0
+    },
+    "prompt_tokens": 172,
+    "prompt_tokens_details": {
+     "audio_tokens": 0,
+     "cached_tokens": 0
+    },
+    "total_tokens": 236
+   },
+   "ttft": 1.7116749286651611,
+   "total_s": 1.92,
+   "used_temperature": true,
+   "sql": "SELECT p.category\nFROM orders o\nJOIN order_items oi ON oi.order_id = o.id\nJOIN products p ON p.id = oi.product_id\nWHERE o.status = 'completed'\nGROUP BY p.category\nORDER BY SUM(oi.quantity * oi.unit_price) DESC\nLIMIT 1",
+   "pass": true
+  },
+  {
+   "model": "gpt-5.4-mini",
+   "qid": "q05",
+   "text": "SELECT c.name\nFROM customers c\nJOIN orders o ON o.customer_id = c.id\nJOIN order_items oi ON oi.order_id = o.id\nWHERE o.status = 'completed'\nGROUP BY c.id, c.name\nORDER BY SUM(oi.quantity * oi.unit_price) DESC\nLIMIT 1;",
+   "usage": {
+    "completion_tokens": 73,
+    "completion_tokens_details": {
+     "accepted_prediction_tokens": 0,
+     "audio_tokens": 0,
+     "reasoning_tokens": 0,
+     "rejected_prediction_tokens": 0
+    },
+    "prompt_tokens": 172,
+    "prompt_tokens_details": {
+     "audio_tokens": 0,
+     "cached_tokens": 0
+    },
+    "total_tokens": 245
+   },
+   "ttft": 2.151811122894287,
+   "total_s": 2.51,
+   "used_temperature": true,
+   "sql": "SELECT c.name\nFROM customers c\nJOIN orders o ON o.customer_id = c.id\nJOIN order_items oi ON oi.order_id = o.id\nWHERE o.status = 'completed'\nGROUP BY c.id, c.name\nORDER BY SUM(oi.quantity * oi.unit_price) DESC\nLIMIT 1",
+   "pass": true
+  },
+  {
+   "model": "gpt-5.4-mini",
+   "qid": "q06",
+   "text": "SELECT strftime('%Y-%m', created_at) AS month\nFROM orders\nWHERE created_at >= '2025-01-01' AND created_at < '2026-01-01'\nGROUP BY month\nORDER BY COUNT(*) DESC, month ASC\nLIMIT 1;",
+   "usage": {
+    "completion_tokens": 62,
+    "completion_tokens_details": {
+     "accepted_prediction_tokens": 0,
+     "audio_tokens": 0,
+     "reasoning_tokens": 0,
+     "rejected_prediction_tokens": 0
+    },
+    "prompt_tokens": 187,
+    "prompt_tokens_details": {
+     "audio_tokens": 0,
+     "cached_tokens": 0
+    },
+    "total_tokens": 249
+   },
+   "ttft": 1.9340159893035889,
+   "total_s": 2.43,
+   "used_temperature": true,
+   "sql": "SELECT strftime('%Y-%m', created_at) AS month\nFROM orders\nWHERE created_at >= '2025-01-01' AND created_at < '2026-01-01'\nGROUP BY month\nORDER BY COUNT(*) DESC, month ASC\nLIMIT 1",
+   "pass": true
+  },
+  {
+   "model": "gpt-5.4-mini",
+   "qid": "q07",
+   "text": "SELECT ROUND(AVG(order_total), 2) AS average_order_value\nFROM (\n  SELECT o.id, SUM(oi.quantity * oi.unit_price) AS order_total\n  FROM orders o\n  JOIN order_items oi ON oi.order_id = o.id\n  WHERE o.status = 'completed'\n  GROUP BY o.id\n);",
+   "usage": {
+    "completion_tokens": 72,
+    "completion_tokens_details": {
+     "accepted_prediction_tokens": 0,
+     "audio_tokens": 0,
+     "reasoning_tokens": 0,
+     "rejected_prediction_tokens": 0
+    },
+    "prompt_tokens": 191,
+    "prompt_tokens_details": {
+     "audio_tokens": 0,
+     "cached_tokens": 0
+    },
+    "total_tokens": 263
+   },
+   "ttft": 2.1176068782806396,
+   "total_s": 2.22,
+   "used_temperature": true,
+   "sql": "SELECT ROUND(AVG(order_total), 2) AS average_order_value\nFROM (\n  SELECT o.id, SUM(oi.quantity * oi.unit_price) AS order_total\n  FROM orders o\n  JOIN order_items oi ON oi.order_id = o.id\n  WHERE o.status = 'completed'\n  GROUP BY o.id\n)",
+   "pass": true
+  },
+  {
+   "model": "gpt-5.4-mini",
+   "qid": "q08",
+   "text": "SELECT COUNT(*) AS customers_never_ordered\nFROM customers c\nLEFT JOIN orders o ON o.customer_id = c.id\nWHERE o.id IS NULL;",
+   "usage": {
+    "completion_tokens": 36,
+    "completion_tokens_details": {
+     "accepted_prediction_tokens": 0,
+     "audio_tokens": 0,
+     "reasoning_tokens": 0,
+     "rejected_prediction_tokens": 0
+    },
+    "prompt_tokens": 169,
+    "prompt_tokens_details": {
+     "audio_tokens": 0,
+     "cached_tokens": 0
+    },
+    "total_tokens": 205
+   },
+   "ttft": 1.7893331050872803,
+   "total_s": 1.95,
+   "used_temperature": true,
+   "sql": "SELECT COUNT(*) AS customers_never_ordered\nFROM customers c\nLEFT JOIN orders o ON o.customer_id = c.id\nWHERE o.id IS NULL",
+   "pass": true
+  },
+  {
+   "model": "gpt-5.4-mini",
+   "qid": "q09",
+   "text": "WITH product_sales AS (\n  SELECT\n    p.category,\n    p.name AS product_name,\n    SUM(oi.quantity) AS total_quantity\n  FROM products p\n  JOIN order_items oi ON oi.product_id = p.id\n  GROUP BY p.id, p.category, p.name\n),\nranked AS (\n  SELECT\n    category,\n    product_name,\n    ROW_NUMBER() OVER (\n      PARTITION BY category\n      ORDER BY total_quantity DESC, product_name ASC\n    ) AS rn\n  FROM product_sales\n)\nSELECT category, product_name\nFROM ranked\nWHERE rn = 1\nORDER BY category;",
+   "usage": {
+    "completion_tokens": 131,
+    "completion_tokens_details": {
+     "accepted_prediction_tokens": 0,
+     "audio_tokens": 0,
+     "reasoning_tokens": 0,
+     "rejected_prediction_tokens": 0
+    },
+    "prompt_tokens": 190,
+    "prompt_tokens_details": {
+     "audio_tokens": 0,
+     "cached_tokens": 0
+    },
+    "total_tokens": 321
+   },
+   "ttft": 2.1893601417541504,
+   "total_s": 2.7,
+   "used_temperature": true,
+   "sql": "WITH product_sales AS (\n  SELECT\n    p.category,\n    p.name AS product_name,\n    SUM(oi.quantity) AS total_quantity\n  FROM products p\n  JOIN order_items oi ON oi.product_id = p.id\n  GROUP BY p.id, p.category, p.name\n),\nranked AS (\n  SELECT\n    category,\n    product_name,\n    ROW_NUMBER() OVER (\n      PARTITION BY category\n      ORDER BY total_quantity DESC, product_name ASC\n    ) AS rn\n  FROM product_sales\n)\nSELECT category, product_name\nFROM ranked\nWHERE rn = 1\nORDER BY category",
+   "pass": true
+  },
+  {
+   "model": "gpt-5.4-mini",
+   "qid": "q10",
+   "text": "SELECT ROUND(\n  1.0 * COUNT(DISTINCT CASE WHEN completed_orders >= 2 THEN customer_id END) / COUNT(*),\n  2\n)\nFROM (\n  SELECT customer_id, COUNT(*) AS completed_orders\n  FROM orders\n  WHERE status = 'completed'\n  GROUP BY customer_id\n);",
+   "usage": {
+    "completion_tokens": 69,
+    "completion_tokens_details": {
+     "accepted_prediction_tokens": 0,
+     "audio_tokens": 0,
+     "reasoning_tokens": 0,
+     "rejected_prediction_tokens": 0
+    },
+    "prompt_tokens": 190,
+    "prompt_tokens_details": {
+     "audio_tokens": 0,
+     "cached_tokens": 0
+    },
+    "total_tokens": 259
+   },
+   "ttft": 1.8984408378601074,
+   "total_s": 2.22,
+   "used_temperature": true,
+   "sql": "SELECT ROUND(\n  1.0 * COUNT(DISTINCT CASE WHEN completed_orders >= 2 THEN customer_id END) / COUNT(*),\n  2\n)\nFROM (\n  SELECT customer_id, COUNT(*) AS completed_orders\n  FROM orders\n  WHERE status = 'completed'\n  GROUP BY customer_id\n)",
+   "pass": true
+  },
+  {
+   "model": "qwen3.5-flash",
+   "qid": "q01",
+   "text": "SELECT COUNT(*) FROM orders;",
+   "usage": {
+    "completion_tokens": 345,
+    "completion_tokens_details": {
+     "reasoning_tokens": 334,
+     "text_tokens": 345
+    },
+    "prompt_tokens": 178,
+    "prompt_tokens_details": {
+     "text_tokens": 178
+    },
+    "total_tokens": 523
+   },
+   "ttft": 4.158498048782349,
+   "total_s": 4.25,
+   "used_temperature": true,
+   "sql": "SELECT COUNT(*) FROM orders",
+   "pass": true
+  },
+  {
+   "model": "qwen3.5-flash",
+   "qid": "q02",
+   "text": "SELECT country FROM customers GROUP BY country ORDER BY COUNT(*) DESC, country ASC LIMIT 3;",
+   "usage": {
+    "completion_tokens": 1646,
+    "completion_tokens_details": {
+     "reasoning_tokens": 1622,
+     "text_tokens": 1646
+    },
+    "prompt_tokens": 194,
+    "prompt_tokens_details": {
+     "text_tokens": 194
+    },
+    "total_tokens": 1840
+   },
+   "ttft": 13.424625158309937,
+   "total_s": 13.6,
+   "used_temperature": true,
+   "sql": "SELECT country FROM customers GROUP BY country ORDER BY COUNT(*) DESC, country ASC LIMIT 3",
+   "pass": true
+  },
+  {
+   "model": "qwen3.5-flash",
+   "qid": "q03",
+   "text": "SELECT ROUND(SUM(oi.quantity * oi.unit_price), 2) FROM order_items oi JOIN orders o ON oi.order_id = o.id WHERE o.status = 'completed';",
+   "usage": {
+    "completion_tokens": 1354,
+    "completion_tokens_details": {
+     "reasoning_tokens": 1313,
+     "text_tokens": 1354
+    },
+    "prompt_tokens": 195,
+    "prompt_tokens_details": {
+     "text_tokens": 195
+    },
+    "total_tokens": 1549
+   },
+   "ttft": 12.234912157058716,
+   "total_s": 12.56,
+   "used_temperature": true,
+   "sql": "SELECT ROUND(SUM(oi.quantity * oi.unit_price), 2) FROM order_items oi JOIN orders o ON oi.order_id = o.id WHERE o.status = 'completed'",
+   "pass": true
+  },
+  {
+   "model": "qwen3.5-flash",
+   "qid": "q04",
+   "text": "SELECT p.category\nFROM order_items oi\nJOIN products p ON oi.product_id = p.id\nJOIN orders o ON oi.order_id = o.id\nWHERE o.status = 'completed'\nGROUP BY p.category\nORDER BY SUM(oi.quantity * oi.unit_price) DESC\nLIMIT 1",
+   "usage": {
+    "completion_tokens": 1772,
+    "completion_tokens_details": {
+     "reasoning_tokens": 1707,
+     "text_tokens": 1772
+    },
+    "prompt_tokens": 182,
+    "prompt_tokens_details": {
+     "text_tokens": 182
+    },
+    "total_tokens": 1954
+   },
+   "ttft": 14.456206798553467,
+   "total_s": 14.78,
+   "used_temperature": true,
+   "sql": "SELECT p.category\nFROM order_items oi\nJOIN products p ON oi.product_id = p.id\nJOIN orders o ON oi.order_id = o.id\nWHERE o.status = 'completed'\nGROUP BY p.category\nORDER BY SUM(oi.quantity * oi.unit_price) DESC\nLIMIT 1",
+   "pass": true
+  },
+  {
+   "model": "qwen3.5-flash",
+   "qid": "q05",
+   "text": "SELECT c.name\nFROM customers c\nJOIN orders o ON c.id = o.customer_id\nJOIN order_items oi ON o.id = oi.order_id\nWHERE o.status = 'completed'\nGROUP BY c.id\nORDER BY SUM(oi.quantity * oi.unit_price) DESC\nLIMIT 1",
+   "usage": {
+    "completion_tokens": 1857,
+    "completion_tokens_details": {
+     "reasoning_tokens": 1792,
+     "text_tokens": 1857
+    },
+    "prompt_tokens": 183,
+    "prompt_tokens_details": {
+     "text_tokens": 183
+    },
+    "total_tokens": 2040
+   },
+   "ttft": 15.230429887771606,
+   "total_s": 15.98,
+   "used_temperature": true,
+   "sql": "SELECT c.name\nFROM customers c\nJOIN orders o ON c.id = o.customer_id\nJOIN order_items oi ON o.id = oi.order_id\nWHERE o.status = 'completed'\nGROUP BY c.id\nORDER BY SUM(oi.quantity * oi.unit_price) DESC\nLIMIT 1",
+   "pass": true
+  },
+  {
+   "model": "qwen3.5-flash",
+   "qid": "q06",
+   "text": "SELECT strftime('%Y-%m', created_at)\nFROM orders\nWHERE strftime('%Y', created_at) = '2025'\nGROUP BY strftime('%Y-%m', created_at)\nORDER BY COUNT(*) DESC, strftime('%Y-%m', created_at) ASC\nLIMIT 1",
+   "usage": {
+    "completion_tokens": 2347,
+    "completion_tokens_details": {
+     "reasoning_tokens": 2280,
+     "text_tokens": 2347
+    },
+    "prompt_tokens": 199,
+    "prompt_tokens_details": {
+     "text_tokens": 199
+    },
+    "total_tokens": 2546
+   },
+   "ttft": 17.030323266983032,
+   "total_s": 17.38,
+   "used_temperature": true,
+   "sql": "SELECT strftime('%Y-%m', created_at)\nFROM orders\nWHERE strftime('%Y', created_at) = '2025'\nGROUP BY strftime('%Y-%m', created_at)\nORDER BY COUNT(*) DESC, strftime('%Y-%m', created_at) ASC\nLIMIT 1",
+   "pass": true
+  },
+  {
+   "model": "qwen3.5-flash",
+   "qid": "q07",
+   "text": "SELECT ROUND(AVG(order_value), 2)\nFROM (\n    SELECT SUM(oi.quantity * oi.unit_price) AS order_value\n    FROM orders o\n    JOIN order_items oi ON o.id = oi.order_id\n    WHERE o.status = 'completed'\n    GROUP BY o.id\n) AS t",
+   "usage": {
+    "completion_tokens": 3853,
+    "completion_tokens_details": {
+     "reasoning_tokens": 3783,
+     "text_tokens": 3853
+    },
+    "prompt_tokens": 201,
+    "prompt_tokens_details": {
+     "text_tokens": 201
+    },
+    "total_tokens": 4054
+   },
+   "ttft": 27.05334210395813,
+   "total_s": 27.52,
+   "used_temperature": true,
+   "sql": "SELECT ROUND(AVG(order_value), 2)\nFROM (\n    SELECT SUM(oi.quantity * oi.unit_price) AS order_value\n    FROM orders o\n    JOIN order_items oi ON o.id = oi.order_id\n    WHERE o.status = 'completed'\n    GROUP BY o.id\n) AS t",
+   "pass": true
+  },
+  {
+   "model": "qwen3.5-flash",
+   "qid": "q08",
+   "text": "SELECT COUNT(*) FROM customers WHERE id NOT IN (SELECT customer_id FROM orders);",
+   "usage": {
+    "completion_tokens": 2036,
+    "completion_tokens_details": {
+     "reasoning_tokens": 2015,
+     "text_tokens": 2036
+    },
+    "prompt_tokens": 179,
+    "prompt_tokens_details": {
+     "text_tokens": 179
+    },
+    "total_tokens": 2215
+   },
+   "ttft": 13.519345045089722,
+   "total_s": 13.65,
+   "used_temperature": true,
+   "sql": "SELECT COUNT(*) FROM customers WHERE id NOT IN (SELECT customer_id FROM orders)",
+   "pass": true
+  },
+  {
+   "model": "qwen3.5-flash",
+   "qid": "q09",
+   "text": "WITH product_sales AS (\n    SELECT\n        p.category,\n        p.name,\n        SUM(oi.quantity) AS total_qty\n    FROM products p\n    JOIN order_items oi ON p.id = oi.product_id\n    GROUP BY p.id, p.name, p.category\n),\nranked AS (\n    SELECT\n        category,\n        name,\n        ROW_NUMBER() OVER (PARTITION BY category ORDER BY total_qty DESC, name ASC) AS rn\n    FROM product_sales\n)\nSELECT category, name\nFROM ranked\nWHERE rn = 1;",
+   "usage": {
+    "completion_tokens": 3924,
+    "completion_tokens_details": {
+     "reasoning_tokens": 3799,
+     "text_tokens": 3924
+    },
+    "prompt_tokens": 200,
+    "prompt_tokens_details": {
+     "text_tokens": 200
+    },
+    "total_tokens": 4124
+   },
+   "ttft": 26.804605960845947,
+   "total_s": 27.67,
+   "used_temperature": true,
+   "sql": "WITH product_sales AS (\n    SELECT\n        p.category,\n        p.name,\n        SUM(oi.quantity) AS total_qty\n    FROM products p\n    JOIN order_items oi ON p.id = oi.product_id\n    GROUP BY p.id, p.name, p.category\n),\nranked AS (\n    SELECT\n        category,\n        name,\n        ROW_NUMBER() OVER (PARTITION BY category ORDER BY total_qty DESC, name ASC) AS rn\n    FROM product_sales\n)\nSELECT category, name\nFROM ranked\nWHERE rn = 1",
+   "pass": true
+  },
+  {
+   "model": "qwen3.5-flash",
+   "qid": "q10",
+   "text": "SELECT ROUND(SUM(CASE WHEN cnt >= 2 THEN 1 ELSE 0 END) * 1.0 / COUNT(*), 2)\nFROM (\n    SELECT customer_id, COUNT(*) AS cnt\n    FROM orders\n    WHERE status = 'completed'\n    GROUP BY customer_id\n)",
+   "usage": {
+    "completion_tokens": 2827,
+    "completion_tokens_details": {
+     "reasoning_tokens": 2758,
+     "text_tokens": 2827
+    },
+    "prompt_tokens": 200,
+    "prompt_tokens_details": {
+     "text_tokens": 200
+    },
+    "total_tokens": 3027
+   },
+   "ttft": 17.993010759353638,
+   "total_s": 18.21,
+   "used_temperature": true,
+   "sql": "SELECT ROUND(SUM(CASE WHEN cnt >= 2 THEN 1 ELSE 0 END) * 1.0 / COUNT(*), 2)\nFROM (\n    SELECT customer_id, COUNT(*) AS cnt\n    FROM orders\n    WHERE status = 'completed'\n    GROUP BY customer_id\n)",
+   "pass": true
+  }
+ ]
+}

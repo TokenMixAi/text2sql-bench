@@ -1,0 +1,2273 @@
+{
+ "start": "2026-07-02T04:46:43Z",
+ "end": "2026-07-02T04:54:22Z",
+ "results": [
+  {
+   "model": "claude-opus-4.8",
+   "qid": "q11",
+   "text": "```sql\nWITH order_values AS (\n  SELECT o.id, SUM(oi.quantity * oi.unit_price) AS value\n  FROM orders o\n  JOIN order_items oi ON oi.order_id = o.id\n  WHERE o.status = 'completed'\n  GROUP BY o.id\n),\nranked AS (\n  SELECT value,\n         ROW_NUMBER() OVER (ORDER BY value) AS rn,\n         COUNT(*) OVER () AS cnt\n  FROM order_values\n)\nSELECT ROUND(AVG(value), 2) AS median\nFROM ranked\nWHERE rn IN ((cnt + 1) / 2, (cnt + 2) / 2);\n```",
+   "usage": {
+    "completion_tokens": 243,
+    "prompt_tokens": 432,
+    "total_tokens": 675
+   },
+   "ttft": 3.2853097915649414,
+   "total_s": 4.85,
+   "used_temperature": true,
+   "sql": "WITH order_values AS (\n  SELECT o.id, SUM(oi.quantity * oi.unit_price) AS value\n  FROM orders o\n  JOIN order_items oi ON oi.order_id = o.id\n  WHERE o.status = 'completed'\n  GROUP BY o.id\n),\nranked AS (\n  SELECT value,\n         ROW_NUMBER() OVER (ORDER BY value) AS rn,\n         COUNT(*) OVER () AS cnt\n  FROM order_values\n)\nSELECT ROUND(AVG(value), 2) AS median\nFROM ranked\nWHERE rn IN ((cnt + 1) / 2, (cnt + 2) / 2)",
+   "pass": true
+  },
+  {
+   "model": "claude-opus-4.8",
+   "qid": "q12",
+   "text": "```sql\nWITH customer_spend AS (\n  SELECT c.id, c.name, c.country,\n         SUM(oi.quantity * oi.unit_price) AS total_spend\n  FROM customers c\n  JOIN orders o ON o.customer_id = c.id AND o.status = 'completed'\n  JOIN order_items oi ON oi.order_id = o.id\n  GROUP BY c.id, c.name, c.country\n),\nranked AS (\n  SELECT country, name, total_spend,\n         ROW_NUMBER() OVER (PARTITION BY country ORDER BY total_spend DESC, name ASC) AS rn\n  FROM customer_spend\n)\nSELECT country, name\nFROM ranked\nWHERE rn = 1\nORDER BY country;\n```",
+   "usage": {
+    "completion_tokens": 263,
+    "prompt_tokens": 416,
+    "total_tokens": 679
+   },
+   "ttft": 3.26423716545105,
+   "total_s": 5.1,
+   "used_temperature": true,
+   "sql": "WITH customer_spend AS (\n  SELECT c.id, c.name, c.country,\n         SUM(oi.quantity * oi.unit_price) AS total_spend\n  FROM customers c\n  JOIN orders o ON o.customer_id = c.id AND o.status = 'completed'\n  JOIN order_items oi ON oi.order_id = o.id\n  GROUP BY c.id, c.name, c.country\n),\nranked AS (\n  SELECT country, name, total_spend,\n         ROW_NUMBER() OVER (PARTITION BY country ORDER BY total_spend DESC, name ASC) AS rn\n  FROM customer_spend\n)\nSELECT country, name\nFROM ranked\nWHERE rn = 1\nORDER BY country",
+   "pass": true
+  },
+  {
+   "model": "claude-opus-4.8",
+   "qid": "q13",
+   "text": "```sql\nWITH monthly AS (\n  SELECT strftime('%Y-%m', o.created_at) AS month,\n         SUM(oi.quantity * oi.unit_price) AS revenue\n  FROM orders o\n  JOIN order_items oi ON oi.order_id = o.id\n  WHERE o.status = 'completed'\n    AND strftime('%Y', o.created_at) = '2025'\n  GROUP BY strftime('%Y-%m', o.created_at)\n),\nall_months AS (\n  SELECT '2025-' || substr('0' || m, -2, 2) AS month\n  FROM (SELECT 1 AS m UNION SELECT 2 UNION SELECT 3 UNION SELECT 4 UNION SELECT 5\n        UNION SELECT 6 UNION SELECT 7 UNION SELECT 8 UNION SELECT 9 UNION SELECT 10\n        UNION SELECT 11 UNION SELECT 12)\n),\nrev AS (\n  SELECT am.month, COALESCE(m.revenue, 0) AS revenue\n  FROM all_months am\n  LEFT JOIN monthly m ON m.month = am.month\n),\ndiffs AS (\n  SELECT month,\n         revenue - LAG(revenue) OVER (ORDER BY month) AS delta\n  FROM rev\n)\nSELECT month\nFROM diffs\nWHERE month >= '2025-02'\nORDER BY delta DESC\nLIMIT 1;\n```",
+   "usage": {
+    "completion_tokens": 504,
+    "prompt_tokens": 434,
+    "total_tokens": 938
+   },
+   "ttft": 3.3213448524475098,
+   "total_s": 7.52,
+   "used_temperature": true,
+   "sql": "WITH monthly AS (\n  SELECT strftime('%Y-%m', o.created_at) AS month,\n         SUM(oi.quantity * oi.unit_price) AS revenue\n  FROM orders o\n  JOIN order_items oi ON oi.order_id = o.id\n  WHERE o.status = 'completed'\n    AND strftime('%Y', o.created_at) = '2025'\n  GROUP BY strftime('%Y-%m', o.created_at)\n),\nall_months AS (\n  SELECT '2025-' || substr('0' || m, -2, 2) AS month\n  FROM (SELECT 1 AS m UNION SELECT 2 UNION SELECT 3 UNION SELECT 4 UNION SELECT 5\n        UNION SELECT 6 UNION SELECT 7 UNION SELECT 8 UNION SELECT 9 UNION SELECT 10\n        UNION SELECT 11 UNION SELECT 12)\n),\nrev AS (\n  SELECT am.month, COALESCE(m.revenue, 0) AS revenue\n  FROM all_months am\n  LEFT JOIN monthly m ON m.month = am.month\n),\ndiffs AS (\n  SELECT month,\n         revenue - LAG(revenue) OVER (ORDER BY month) AS delta\n  FROM rev\n)\nSELECT month\nFROM diffs\nWHERE month >= '2025-02'\nORDER BY delta DESC\nLIMIT 1",
+   "pass": true
+  },
+  {
+   "model": "claude-opus-4.8",
+   "qid": "q14",
+   "text": "```sql\nSELECT COUNT(*) FROM (\n  SELECT customer_id\n  FROM orders\n  GROUP BY customer_id\n  HAVING COUNT(*) = SUM(CASE WHEN status = 'completed' THEN 1 ELSE 0 END)\n);\n```",
+   "usage": {
+    "completion_tokens": 101,
+    "prompt_tokens": 396,
+    "total_tokens": 497
+   },
+   "ttft": 6.866973876953125,
+   "total_s": 7.31,
+   "used_temperature": true,
+   "sql": "SELECT COUNT(*) FROM (\n  SELECT customer_id\n  FROM orders\n  GROUP BY customer_id\n  HAVING COUNT(*) = SUM(CASE WHEN status = 'completed' THEN 1 ELSE 0 END)\n)",
+   "pass": true
+  },
+  {
+   "model": "claude-opus-4.8",
+   "qid": "q15",
+   "text": "```sql\nSELECT p1.name AS product1, p2.name AS product2\nFROM order_items oi1\nJOIN order_items oi2 ON oi1.order_id = oi2.order_id AND oi1.product_id < oi2.product_id\nJOIN products p1 ON oi1.product_id = p1.id\nJOIN products p2 ON oi2.product_id = p2.id\nGROUP BY p1.id, p2.id\nORDER BY COUNT(DISTINCT oi1.order_id) DESC,\n  CASE WHEN p1.name < p2.name THEN p1.name ELSE p2.name END ASC,\n  CASE WHEN p1.name < p2.name THEN p2.name ELSE p1.name END ASC\nLIMIT 1;\n```",
+   "usage": {
+    "completion_tokens": 261,
+    "prompt_tokens": 438,
+    "total_tokens": 699
+   },
+   "ttft": 2.843524217605591,
+   "total_s": 4.42,
+   "used_temperature": true,
+   "sql": "SELECT p1.name AS product1, p2.name AS product2\nFROM order_items oi1\nJOIN order_items oi2 ON oi1.order_id = oi2.order_id AND oi1.product_id < oi2.product_id\nJOIN products p1 ON oi1.product_id = p1.id\nJOIN products p2 ON oi2.product_id = p2.id\nGROUP BY p1.id, p2.id\nORDER BY COUNT(DISTINCT oi1.order_id) DESC,\n  CASE WHEN p1.name < p2.name THEN p1.name ELSE p2.name END ASC,\n  CASE WHEN p1.name < p2.name THEN p2.name ELSE p1.name END ASC\nLIMIT 1",
+   "pass": false,
+   "fail_reason": "wrong_result"
+  },
+  {
+   "model": "claude-opus-4.8",
+   "qid": "q16",
+   "text": "```sql\nSELECT MAX(gap) AS longest_gap\nFROM (\n  SELECT CAST(julianday(d) - julianday(LAG(d) OVER (ORDER BY d)) AS INTEGER) AS gap\n  FROM (SELECT DISTINCT date(created_at) AS d FROM orders)\n);\n```",
+   "usage": {
+    "completion_tokens": 116,
+    "prompt_tokens": 409,
+    "total_tokens": 525
+   },
+   "ttft": 3.2835099697113037,
+   "total_s": 3.64,
+   "used_temperature": true,
+   "sql": "SELECT MAX(gap) AS longest_gap\nFROM (\n  SELECT CAST(julianday(d) - julianday(LAG(d) OVER (ORDER BY d)) AS INTEGER) AS gap\n  FROM (SELECT DISTINCT date(created_at) AS d FROM orders)\n)",
+   "pass": true
+  },
+  {
+   "model": "claude-opus-4.8",
+   "qid": "q17",
+   "text": "```sql\nWITH completed_orders AS (\n  SELECT o.id AS order_id, o.customer_id, o.created_at,\n         (SELECT SUM(oi.quantity * oi.unit_price) FROM order_items oi WHERE oi.order_id = o.id) AS revenue\n  FROM orders o\n  WHERE o.status = 'completed'\n),\nfirst_orders AS (\n  SELECT order_id FROM (\n    SELECT order_id,\n           ROW_NUMBER() OVER (PARTITION BY customer_id ORDER BY created_at ASC, order_id ASC) AS rn\n    FROM completed_orders\n  ) WHERE rn = 1\n)\nSELECT ROUND(\n  (SELECT COALESCE(SUM(revenue), 0) FROM completed_orders WHERE order_id IN (SELECT order_id FROM first_orders))\n  / (SELECT SUM(revenue) FROM completed_orders), 2)\n```",
+   "usage": {
+    "completion_tokens": 328,
+    "prompt_tokens": 433,
+    "total_tokens": 761
+   },
+   "ttft": 2.7215301990509033,
+   "total_s": 5.14,
+   "used_temperature": true,
+   "sql": "WITH completed_orders AS (\n  SELECT o.id AS order_id, o.customer_id, o.created_at,\n         (SELECT SUM(oi.quantity * oi.unit_price) FROM order_items oi WHERE oi.order_id = o.id) AS revenue\n  FROM orders o\n  WHERE o.status = 'completed'\n),\nfirst_orders AS (\n  SELECT order_id FROM (\n    SELECT order_id,\n           ROW_NUMBER() OVER (PARTITION BY customer_id ORDER BY created_at ASC, order_id ASC) AS rn\n    FROM completed_orders\n  ) WHERE rn = 1\n)\nSELECT ROUND(\n  (SELECT COALESCE(SUM(revenue), 0) FROM completed_orders WHERE order_id IN (SELECT order_id FROM first_orders))\n  / (SELECT SUM(revenue) FROM completed_orders), 2)",
+   "pass": true
+  },
+  {
+   "model": "claude-opus-4.8",
+   "qid": "q18",
+   "text": "```sql\nSELECT COUNT(*) FROM (\n    SELECT o.id\n    FROM orders o\n    JOIN order_items oi ON oi.order_id = o.id\n    JOIN products p ON p.id = oi.product_id\n    WHERE o.status = 'completed'\n    GROUP BY o.id\n    HAVING COUNT(DISTINCT p.category) >= 3\n);\n```",
+   "usage": {
+    "completion_tokens": 136,
+    "prompt_tokens": 389,
+    "total_tokens": 525
+   },
+   "ttft": 2.3461689949035645,
+   "total_s": 2.96,
+   "used_temperature": true,
+   "sql": "SELECT COUNT(*) FROM (\n    SELECT o.id\n    FROM orders o\n    JOIN order_items oi ON oi.order_id = o.id\n    JOIN products p ON p.id = oi.product_id\n    WHERE o.status = 'completed'\n    GROUP BY o.id\n    HAVING COUNT(DISTINCT p.category) >= 3\n)",
+   "pass": true
+  },
+  {
+   "model": "claude-opus-4.8",
+   "qid": "q19",
+   "text": "```sql\nWITH monthly AS (\n  SELECT strftime('%Y-%m', o.created_at) AS month,\n         SUM(oi.quantity * oi.unit_price) AS revenue\n  FROM orders o\n  JOIN order_items oi ON oi.order_id = o.id\n  WHERE o.status = 'completed'\n    AND strftime('%Y', o.created_at) = '2025'\n  GROUP BY month\n),\ncumulative AS (\n  SELECT month,\n         SUM(revenue) OVER (ORDER BY month) AS cum_revenue\n  FROM monthly\n)\nSELECT month\nFROM cumulative\nWHERE cum_revenue > 200000\nORDER BY month\nLIMIT 1;\n```",
+   "usage": {
+    "completion_tokens": 252,
+    "prompt_tokens": 430,
+    "total_tokens": 682
+   },
+   "ttft": 2.3172359466552734,
+   "total_s": 3.94,
+   "used_temperature": true,
+   "sql": "WITH monthly AS (\n  SELECT strftime('%Y-%m', o.created_at) AS month,\n         SUM(oi.quantity * oi.unit_price) AS revenue\n  FROM orders o\n  JOIN order_items oi ON oi.order_id = o.id\n  WHERE o.status = 'completed'\n    AND strftime('%Y', o.created_at) = '2025'\n  GROUP BY month\n),\ncumulative AS (\n  SELECT month,\n         SUM(revenue) OVER (ORDER BY month) AS cum_revenue\n  FROM monthly\n)\nSELECT month\nFROM cumulative\nWHERE cum_revenue > 200000\nORDER BY month\nLIMIT 1",
+   "pass": true
+  },
+  {
+   "model": "claude-opus-4.8",
+   "qid": "q20",
+   "text": "```sql\nSELECT ROUND(AVG(cat_count), 2) FROM (\n  SELECT o.id, COUNT(DISTINCT p.category) AS cat_count\n  FROM orders o\n  JOIN order_items oi ON oi.order_id = o.id\n  JOIN products p ON p.id = oi.product_id\n  WHERE o.status = 'completed'\n  GROUP BY o.id\n);\n```",
+   "usage": {
+    "completion_tokens": 143,
+    "prompt_tokens": 397,
+    "total_tokens": 540
+   },
+   "ttft": 2.673909902572632,
+   "total_s": 3.74,
+   "used_temperature": true,
+   "sql": "SELECT ROUND(AVG(cat_count), 2) FROM (\n  SELECT o.id, COUNT(DISTINCT p.category) AS cat_count\n  FROM orders o\n  JOIN order_items oi ON oi.order_id = o.id\n  JOIN products p ON p.id = oi.product_id\n  WHERE o.status = 'completed'\n  GROUP BY o.id\n)",
+   "pass": true
+  },
+  {
+   "model": "claude-sonnet-5",
+   "qid": "q11",
+   "text": "```sql\nWITH order_values AS (\n  SELECT o.id AS order_id, SUM(oi.quantity * oi.unit_price) AS order_value\n  FROM orders o\n  JOIN order_items oi ON oi.order_id = o.id\n  WHERE o.status = 'completed'\n  GROUP BY o.id\n),\nranked AS (\n  SELECT order_value,\n         ROW_NUMBER() OVER (ORDER BY order_value) AS rn,\n         COUNT(*) OVER () AS cnt\n  FROM order_values\n)\nSELECT ROUND(AVG(order_value), 2) AS median_order_value\nFROM ranked\nWHERE rn IN ((cnt + 1) / 2, (cnt + 2) / 2);\n```",
+   "usage": {
+    "completion_tokens": 137,
+    "prompt_tokens": 247,
+    "total_tokens": 384
+   },
+   "ttft": 5.195915699005127,
+   "total_s": 5.76,
+   "used_temperature": true,
+   "sql": "WITH order_values AS (\n  SELECT o.id AS order_id, SUM(oi.quantity * oi.unit_price) AS order_value\n  FROM orders o\n  JOIN order_items oi ON oi.order_id = o.id\n  WHERE o.status = 'completed'\n  GROUP BY o.id\n),\nranked AS (\n  SELECT order_value,\n         ROW_NUMBER() OVER (ORDER BY order_value) AS rn,\n         COUNT(*) OVER () AS cnt\n  FROM order_values\n)\nSELECT ROUND(AVG(order_value), 2) AS median_order_value\nFROM ranked\nWHERE rn IN ((cnt + 1) / 2, (cnt + 2) / 2)",
+   "pass": true
+  },
+  {
+   "model": "claude-sonnet-5",
+   "qid": "q12",
+   "text": "```sql\nWITH customer_spend AS (\n  SELECT c.id AS customer_id, c.name AS customer_name, c.country AS country,\n         SUM(oi.quantity * oi.unit_price) AS total_spend\n  FROM customers c\n  JOIN orders o ON o.customer_id = c.id AND o.status = 'completed'\n  JOIN order_items oi ON oi.order_id = o.id\n  GROUP BY c.id, c.name, c.country\n),\nranked AS (\n  SELECT country, customer_name, total_spend,\n         ROW_NUMBER() OVER (\n           PARTITION BY country\n           ORDER BY total_spend DESC, customer_name ASC\n         ) AS rn\n  FROM customer_spend\n)\nSELECT country, customer_name\nFROM ranked\nWHERE rn = 1\nORDER BY country;\n```",
+   "usage": {
+    "completion_tokens": 168,
+    "prompt_tokens": 237,
+    "total_tokens": 405
+   },
+   "ttft": 6.470775604248047,
+   "total_s": 7.89,
+   "used_temperature": true,
+   "sql": "WITH customer_spend AS (\n  SELECT c.id AS customer_id, c.name AS customer_name, c.country AS country,\n         SUM(oi.quantity * oi.unit_price) AS total_spend\n  FROM customers c\n  JOIN orders o ON o.customer_id = c.id AND o.status = 'completed'\n  JOIN order_items oi ON oi.order_id = o.id\n  GROUP BY c.id, c.name, c.country\n),\nranked AS (\n  SELECT country, customer_name, total_spend,\n         ROW_NUMBER() OVER (\n           PARTITION BY country\n           ORDER BY total_spend DESC, customer_name ASC\n         ) AS rn\n  FROM customer_spend\n)\nSELECT country, customer_name\nFROM ranked\nWHERE rn = 1\nORDER BY country",
+   "pass": true
+  },
+  {
+   "model": "claude-sonnet-5",
+   "qid": "q13",
+   "text": "```sql\nWITH monthly AS (\n  SELECT strftime('%Y-%m', o.created_at) AS month,\n         SUM(oi.quantity * oi.unit_price) AS revenue\n  FROM orders o\n  JOIN order_items oi ON oi.order_id = o.id\n  WHERE o.status = 'completed'\n    AND strftime('%Y', o.created_at) = '2025'\n  GROUP BY month\n)\nSELECT m.month\nFROM monthly m\nJOIN monthly p\n  ON p.month = strftime('%Y-%m', date(m.month || '-01', '-1 month'))\nORDER BY (m.revenue - p.revenue) DESC\nLIMIT 1;\n```",
+   "usage": {
+    "completion_tokens": 135,
+    "prompt_tokens": 246,
+    "total_tokens": 381
+   },
+   "ttft": 10.024641990661621,
+   "total_s": 10.28,
+   "used_temperature": true,
+   "sql": "WITH monthly AS (\n  SELECT strftime('%Y-%m', o.created_at) AS month,\n         SUM(oi.quantity * oi.unit_price) AS revenue\n  FROM orders o\n  JOIN order_items oi ON oi.order_id = o.id\n  WHERE o.status = 'completed'\n    AND strftime('%Y', o.created_at) = '2025'\n  GROUP BY month\n)\nSELECT m.month\nFROM monthly m\nJOIN monthly p\n  ON p.month = strftime('%Y-%m', date(m.month || '-01', '-1 month'))\nORDER BY (m.revenue - p.revenue) DESC\nLIMIT 1",
+   "pass": true
+  },
+  {
+   "model": "claude-sonnet-5",
+   "qid": "q14",
+   "text": "SELECT COUNT(*)\nFROM (\n  SELECT customer_id\n  FROM orders\n  GROUP BY customer_id\n  HAVING SUM(CASE WHEN status != 'completed' THEN 1 ELSE 0 END) = 0\n);",
+   "usage": {
+    "completion_tokens": 42,
+    "prompt_tokens": 217,
+    "total_tokens": 259
+   },
+   "ttft": 4.1817522048950195,
+   "total_s": 4.33,
+   "used_temperature": true,
+   "sql": "SELECT COUNT(*)\nFROM (\n  SELECT customer_id\n  FROM orders\n  GROUP BY customer_id\n  HAVING SUM(CASE WHEN status != 'completed' THEN 1 ELSE 0 END) = 0\n)",
+   "pass": true
+  },
+  {
+   "model": "claude-sonnet-5",
+   "qid": "q15",
+   "text": "```sql\nSELECT p1.name AS product1, p2.name AS product2, COUNT(DISTINCT oi1.order_id) AS order_count\nFROM order_items oi1\nJOIN order_items oi2 ON oi1.order_id = oi2.order_id AND oi1.product_id <> oi2.product_id\nJOIN products p1 ON p1.id = oi1.product_id\nJOIN products p2 ON p2.id = oi2.product_id\nWHERE p1.name < p2.name\nGROUP BY p1.name, p2.name\nORDER BY order_count DESC, p1.name ASC, p2.name ASC\nLIMIT 1;\n```",
+   "usage": {
+    "completion_tokens": 120,
+    "prompt_tokens": 252,
+    "total_tokens": 372
+   },
+   "ttft": 7.3498618602752686,
+   "total_s": 7.54,
+   "used_temperature": true,
+   "sql": "SELECT p1.name AS product1, p2.name AS product2, COUNT(DISTINCT oi1.order_id) AS order_count\nFROM order_items oi1\nJOIN order_items oi2 ON oi1.order_id = oi2.order_id AND oi1.product_id <> oi2.product_id\nJOIN products p1 ON p1.id = oi1.product_id\nJOIN products p2 ON p2.id = oi2.product_id\nWHERE p1.name < p2.name\nGROUP BY p1.name, p2.name\nORDER BY order_count DESC, p1.name ASC, p2.name ASC\nLIMIT 1",
+   "pass": false,
+   "fail_reason": "wrong_result"
+  },
+  {
+   "model": "claude-sonnet-5",
+   "qid": "q16",
+   "text": "```sql\nWITH distinct_dates AS (\n    SELECT DISTINCT date(created_at) AS d\n    FROM orders\n),\ngaps AS (\n    SELECT d, LAG(d) OVER (ORDER BY d) AS prev_d\n    FROM distinct_dates\n)\nSELECT CAST(MAX(julianday(d) - julianday(prev_d)) AS INTEGER) AS max_gap_days\nFROM gaps\nWHERE prev_d IS NOT NULL;\n```",
+   "usage": {
+    "completion_tokens": 82,
+    "prompt_tokens": 228,
+    "total_tokens": 310
+   },
+   "ttft": 9.540935754776001,
+   "total_s": 9.69,
+   "used_temperature": true,
+   "sql": "WITH distinct_dates AS (\n    SELECT DISTINCT date(created_at) AS d\n    FROM orders\n),\ngaps AS (\n    SELECT d, LAG(d) OVER (ORDER BY d) AS prev_d\n    FROM distinct_dates\n)\nSELECT CAST(MAX(julianday(d) - julianday(prev_d)) AS INTEGER) AS max_gap_days\nFROM gaps\nWHERE prev_d IS NOT NULL",
+   "pass": true
+  },
+  {
+   "model": "claude-sonnet-5",
+   "qid": "q17",
+   "text": "```sql\nWITH completed AS (\n  SELECT o.id AS order_id, o.customer_id, o.created_at,\n    ROW_NUMBER() OVER (PARTITION BY o.customer_id ORDER BY o.created_at ASC, o.id ASC) AS rn\n  FROM orders o\n  WHERE o.status = 'completed'\n),\nrevenue AS (\n  SELECT oi.order_id, SUM(oi.quantity * oi.unit_price) AS rev\n  FROM order_items oi\n  GROUP BY oi.order_id\n)\nSELECT ROUND(\n  SUM(CASE WHEN c.rn = 1 THEN r.rev ELSE 0 END) * 1.0 / SUM(r.rev)\n, 2) AS fraction\nFROM completed c\nJOIN revenue r ON r.order_id = c.order_id;\n```",
+   "usage": {
+    "completion_tokens": 145,
+    "prompt_tokens": 243,
+    "total_tokens": 388
+   },
+   "ttft": 10.240733861923218,
+   "total_s": 11.44,
+   "used_temperature": true,
+   "sql": "WITH completed AS (\n  SELECT o.id AS order_id, o.customer_id, o.created_at,\n    ROW_NUMBER() OVER (PARTITION BY o.customer_id ORDER BY o.created_at ASC, o.id ASC) AS rn\n  FROM orders o\n  WHERE o.status = 'completed'\n),\nrevenue AS (\n  SELECT oi.order_id, SUM(oi.quantity * oi.unit_price) AS rev\n  FROM order_items oi\n  GROUP BY oi.order_id\n)\nSELECT ROUND(\n  SUM(CASE WHEN c.rn = 1 THEN r.rev ELSE 0 END) * 1.0 / SUM(r.rev)\n, 2) AS fraction\nFROM completed c\nJOIN revenue r ON r.order_id = c.order_id",
+   "pass": true
+  },
+  {
+   "model": "claude-sonnet-5",
+   "qid": "q18",
+   "text": "SELECT COUNT(*) FROM (\n  SELECT o.id\n  FROM orders o\n  JOIN order_items oi ON oi.order_id = o.id\n  JOIN products p ON p.id = oi.product_id\n  WHERE o.status = 'completed'\n  GROUP BY o.id\n  HAVING COUNT(DISTINCT p.category) >= 3\n);",
+   "usage": {
+    "completion_tokens": 63,
+    "prompt_tokens": 212,
+    "total_tokens": 275
+   },
+   "ttft": 4.734633922576904,
+   "total_s": 4.79,
+   "used_temperature": true,
+   "sql": "SELECT COUNT(*) FROM (\n  SELECT o.id\n  FROM orders o\n  JOIN order_items oi ON oi.order_id = o.id\n  JOIN products p ON p.id = oi.product_id\n  WHERE o.status = 'completed'\n  GROUP BY o.id\n  HAVING COUNT(DISTINCT p.category) >= 3\n)",
+   "pass": true
+  },
+  {
+   "model": "claude-sonnet-5",
+   "qid": "q19",
+   "text": "```sql\nWITH monthly AS (\n  SELECT strftime('%Y-%m', o.created_at) AS month,\n         SUM(oi.quantity * oi.unit_price) AS revenue\n  FROM orders o\n  JOIN order_items oi ON oi.order_id = o.id\n  WHERE o.status = 'completed'\n    AND strftime('%Y', o.created_at) = '2025'\n  GROUP BY month\n),\ncum AS (\n  SELECT month,\n         SUM(revenue) OVER (ORDER BY month) AS cum_revenue\n  FROM monthly\n)\nSELECT month\nFROM cum\nWHERE cum_revenue > 200000\nORDER BY month\nLIMIT 1;\n```",
+   "usage": {
+    "completion_tokens": 132,
+    "prompt_tokens": 239,
+    "total_tokens": 371
+   },
+   "ttft": 6.501132011413574,
+   "total_s": 7.26,
+   "used_temperature": true,
+   "sql": "WITH monthly AS (\n  SELECT strftime('%Y-%m', o.created_at) AS month,\n         SUM(oi.quantity * oi.unit_price) AS revenue\n  FROM orders o\n  JOIN order_items oi ON oi.order_id = o.id\n  WHERE o.status = 'completed'\n    AND strftime('%Y', o.created_at) = '2025'\n  GROUP BY month\n),\ncum AS (\n  SELECT month,\n         SUM(revenue) OVER (ORDER BY month) AS cum_revenue\n  FROM monthly\n)\nSELECT month\nFROM cum\nWHERE cum_revenue > 200000\nORDER BY month\nLIMIT 1",
+   "pass": true
+  },
+  {
+   "model": "claude-sonnet-5",
+   "qid": "q20",
+   "text": "SELECT ROUND(AVG(cat_count), 2)\nFROM (\n  SELECT o.id AS order_id, COUNT(DISTINCT p.category) AS cat_count\n  FROM orders o\n  JOIN order_items oi ON oi.order_id = o.id\n  JOIN products p ON p.id = oi.product_id\n  WHERE o.status = 'completed'\n  GROUP BY o.id\n);",
+   "usage": {
+    "completion_tokens": 71,
+    "prompt_tokens": 217,
+    "total_tokens": 288
+   },
+   "ttft": 3.7379391193389893,
+   "total_s": 4.23,
+   "used_temperature": true,
+   "sql": "SELECT ROUND(AVG(cat_count), 2)\nFROM (\n  SELECT o.id AS order_id, COUNT(DISTINCT p.category) AS cat_count\n  FROM orders o\n  JOIN order_items oi ON oi.order_id = o.id\n  JOIN products p ON p.id = oi.product_id\n  WHERE o.status = 'completed'\n  GROUP BY o.id\n)",
+   "pass": true
+  },
+  {
+   "model": "gpt-5.5",
+   "qid": "q11",
+   "text": "WITH order_values AS (\n  SELECT o.id, COALESCE(SUM(oi.quantity * oi.unit_price), 0) AS order_value\n  FROM orders o\n  LEFT JOIN order_items oi ON oi.order_id = o.id\n  WHERE o.status = 'completed'\n  GROUP BY o.id\n),\nranked AS (\n  SELECT\n    order_value,\n    ROW_NUMBER() OVER (ORDER BY order_value) AS rn,\n    COUNT(*) OVER () AS cnt\n  FROM order_values\n)\nSELECT ROUND(AVG(order_value), 2)\nFROM ranked\nWHERE rn IN ((cnt + 1) / 2, (cnt + 2) / 2);",
+   "usage": {
+    "completion_tokens": 625,
+    "completion_tokens_details": {
+     "accepted_prediction_tokens": 0,
+     "audio_tokens": 0,
+     "reasoning_tokens": 476,
+     "rejected_prediction_tokens": 0
+    },
+    "prompt_tokens": 208,
+    "prompt_tokens_details": {
+     "audio_tokens": 0,
+     "cached_tokens": 0
+    },
+    "total_tokens": 833
+   },
+   "ttft": 10.66256594657898,
+   "total_s": 12.87,
+   "used_temperature": true,
+   "sql": "WITH order_values AS (\n  SELECT o.id, COALESCE(SUM(oi.quantity * oi.unit_price), 0) AS order_value\n  FROM orders o\n  LEFT JOIN order_items oi ON oi.order_id = o.id\n  WHERE o.status = 'completed'\n  GROUP BY o.id\n),\nranked AS (\n  SELECT\n    order_value,\n    ROW_NUMBER() OVER (ORDER BY order_value) AS rn,\n    COUNT(*) OVER () AS cnt\n  FROM order_values\n)\nSELECT ROUND(AVG(order_value), 2)\nFROM ranked\nWHERE rn IN ((cnt + 1) / 2, (cnt + 2) / 2)",
+   "pass": true
+  },
+  {
+   "model": "gpt-5.5",
+   "qid": "q12",
+   "text": "WITH customer_spend AS (\n  SELECT\n    c.id,\n    c.country,\n    c.name,\n    COALESCE(SUM(oi.quantity * oi.unit_price), 0) AS total_spend\n  FROM customers c\n  JOIN orders o\n    ON o.customer_id = c.id\n   AND o.status = 'completed'\n  LEFT JOIN order_items oi\n    ON oi.order_id = o.id\n  GROUP BY c.id, c.country, c.name\n),\nranked AS (\n  SELECT\n    country,\n    name,\n    ROW_NUMBER() OVER (\n      PARTITION BY country\n      ORDER BY total_spend DESC, name ASC\n    ) AS rn\n  FROM customer_spend\n)\nSELECT country, name\nFROM ranked\nWHERE rn = 1;",
+   "usage": {
+    "completion_tokens": 683,
+    "completion_tokens_details": {
+     "accepted_prediction_tokens": 0,
+     "audio_tokens": 0,
+     "reasoning_tokens": 512,
+     "rejected_prediction_tokens": 0
+    },
+    "prompt_tokens": 194,
+    "prompt_tokens_details": {
+     "audio_tokens": 0,
+     "cached_tokens": 0
+    },
+    "total_tokens": 877
+   },
+   "ttft": 11.805654048919678,
+   "total_s": 13.21,
+   "used_temperature": true,
+   "sql": "WITH customer_spend AS (\n  SELECT\n    c.id,\n    c.country,\n    c.name,\n    COALESCE(SUM(oi.quantity * oi.unit_price), 0) AS total_spend\n  FROM customers c\n  JOIN orders o\n    ON o.customer_id = c.id\n   AND o.status = 'completed'\n  LEFT JOIN order_items oi\n    ON oi.order_id = o.id\n  GROUP BY c.id, c.country, c.name\n),\nranked AS (\n  SELECT\n    country,\n    name,\n    ROW_NUMBER() OVER (\n      PARTITION BY country\n      ORDER BY total_spend DESC, name ASC\n    ) AS rn\n  FROM customer_spend\n)\nSELECT country, name\nFROM ranked\nWHERE rn = 1",
+   "pass": true
+  },
+  {
+   "model": "gpt-5.5",
+   "qid": "q13",
+   "text": "WITH RECURSIVE months(month_start) AS (\n  SELECT date('2025-01-01')\n  UNION ALL\n  SELECT date(month_start, '+1 month')\n  FROM months\n  WHERE month_start < date('2025-12-01')\n),\nmonthly_revenue AS (\n  SELECT\n    strftime('%Y-%m', m.month_start) AS month,\n    COALESCE(SUM(oi.quantity * oi.unit_price), 0) AS revenue\n  FROM months m\n  LEFT JOIN orders o\n    ON o.created_at >= m.month_start\n   AND o.created_at < date(m.month_start, '+1 month')\n   AND o.status = 'completed'\n  LEFT JOIN order_items oi\n    ON oi.order_id = o.id\n  GROUP BY m.month_start\n),\nmonth_diffs AS (\n  SELECT\n    month,\n    revenue - LAG(revenue) OVER (ORDER BY month) AS revenue_increase\n  FROM monthly_revenue\n)\nSELECT month\nFROM month_diffs\nWHERE month BETWEEN '2025-02' AND '2025-12'\nORDER BY revenue_increase DESC\nLIMIT 1;",
+   "usage": {
+    "completion_tokens": 760,
+    "completion_tokens_details": {
+     "accepted_prediction_tokens": 0,
+     "audio_tokens": 0,
+     "reasoning_tokens": 512,
+     "rejected_prediction_tokens": 0
+    },
+    "prompt_tokens": 196,
+    "prompt_tokens_details": {
+     "audio_tokens": 0,
+     "cached_tokens": 0
+    },
+    "total_tokens": 956
+   },
+   "ttft": 8.769315242767334,
+   "total_s": 10.68,
+   "used_temperature": true,
+   "sql": "WITH RECURSIVE months(month_start) AS (\n  SELECT date('2025-01-01')\n  UNION ALL\n  SELECT date(month_start, '+1 month')\n  FROM months\n  WHERE month_start < date('2025-12-01')\n),\nmonthly_revenue AS (\n  SELECT\n    strftime('%Y-%m', m.month_start) AS month,\n    COALESCE(SUM(oi.quantity * oi.unit_price), 0) AS revenue\n  FROM months m\n  LEFT JOIN orders o\n    ON o.created_at >= m.month_start\n   AND o.created_at < date(m.month_start, '+1 month')\n   AND o.status = 'completed'\n  LEFT JOIN order_items oi\n    ON oi.order_id = o.id\n  GROUP BY m.month_start\n),\nmonth_diffs AS (\n  SELECT\n    month,\n    revenue - LAG(revenue) OVER (ORDER BY month) AS revenue_increase\n  FROM monthly_revenue\n)\nSELECT month\nFROM month_diffs\nWHERE month BETWEEN '2025-02' AND '2025-12'\nORDER BY revenue_increase DESC\nLIMIT 1",
+   "pass": true
+  },
+  {
+   "model": "gpt-5.5",
+   "qid": "q14",
+   "text": "SELECT COUNT(*) FROM (\n  SELECT customer_id\n  FROM orders\n  GROUP BY customer_id\n  HAVING SUM(CASE WHEN status <> 'completed' THEN 1 ELSE 0 END) = 0\n);",
+   "usage": {
+    "completion_tokens": 158,
+    "completion_tokens_details": {
+     "accepted_prediction_tokens": 0,
+     "audio_tokens": 0,
+     "reasoning_tokens": 103,
+     "rejected_prediction_tokens": 0
+    },
+    "prompt_tokens": 181,
+    "prompt_tokens_details": {
+     "audio_tokens": 0,
+     "cached_tokens": 0
+    },
+    "total_tokens": 339
+   },
+   "ttft": 3.9260878562927246,
+   "total_s": 4.37,
+   "used_temperature": true,
+   "sql": "SELECT COUNT(*) FROM (\n  SELECT customer_id\n  FROM orders\n  GROUP BY customer_id\n  HAVING SUM(CASE WHEN status <> 'completed' THEN 1 ELSE 0 END) = 0\n)",
+   "pass": true
+  },
+  {
+   "model": "gpt-5.5",
+   "qid": "q15",
+   "text": "WITH distinct_items AS (\n  SELECT DISTINCT order_id, product_id\n  FROM order_items\n),\npair_counts AS (\n  SELECT\n    di1.product_id AS product_id1,\n    di2.product_id AS product_id2,\n    COUNT(*) AS together_count\n  FROM distinct_items di1\n  JOIN distinct_items di2\n    ON di1.order_id = di2.order_id\n   AND di1.product_id < di2.product_id\n  GROUP BY di1.product_id, di2.product_id\n)\nSELECT\n  CASE WHEN p1.name <= p2.name THEN p1.name ELSE p2.name END AS product_name_1,\n  CASE WHEN p1.name <= p2.name THEN p2.name ELSE p1.name END AS product_name_2\nFROM pair_counts pc\nJOIN products p1 ON p1.id = pc.product_id1\nJOIN products p2 ON p2.id = pc.product_id2\nORDER BY together_count DESC, product_name_1 ASC, product_name_2 ASC\nLIMIT 1;",
+   "usage": {
+    "completion_tokens": 735,
+    "completion_tokens_details": {
+     "accepted_prediction_tokens": 0,
+     "audio_tokens": 0,
+     "reasoning_tokens": 512,
+     "rejected_prediction_tokens": 0
+    },
+    "prompt_tokens": 208,
+    "prompt_tokens_details": {
+     "audio_tokens": 0,
+     "cached_tokens": 0
+    },
+    "total_tokens": 943
+   },
+   "ttft": 9.462184190750122,
+   "total_s": 11.01,
+   "used_temperature": true,
+   "sql": "WITH distinct_items AS (\n  SELECT DISTINCT order_id, product_id\n  FROM order_items\n),\npair_counts AS (\n  SELECT\n    di1.product_id AS product_id1,\n    di2.product_id AS product_id2,\n    COUNT(*) AS together_count\n  FROM distinct_items di1\n  JOIN distinct_items di2\n    ON di1.order_id = di2.order_id\n   AND di1.product_id < di2.product_id\n  GROUP BY di1.product_id, di2.product_id\n)\nSELECT\n  CASE WHEN p1.name <= p2.name THEN p1.name ELSE p2.name END AS product_name_1,\n  CASE WHEN p1.name <= p2.name THEN p2.name ELSE p1.name END AS product_name_2\nFROM pair_counts pc\nJOIN products p1 ON p1.id = pc.product_id1\nJOIN products p2 ON p2.id = pc.product_id2\nORDER BY together_count DESC, product_name_1 ASC, product_name_2 ASC\nLIMIT 1",
+   "pass": true
+  },
+  {
+   "model": "gpt-5.5",
+   "qid": "q16",
+   "text": "WITH dates AS (\n  SELECT DISTINCT date(created_at) AS d\n  FROM orders\n),\ngaps AS (\n  SELECT CAST(julianday(d) - julianday(LAG(d) OVER (ORDER BY d)) AS INTEGER) AS gap_days\n  FROM dates\n)\nSELECT COALESCE(MAX(gap_days), 0)\nFROM gaps;",
+   "usage": {
+    "completion_tokens": 300,
+    "completion_tokens_details": {
+     "accepted_prediction_tokens": 0,
+     "audio_tokens": 0,
+     "reasoning_tokens": 219,
+     "rejected_prediction_tokens": 0
+    },
+    "prompt_tokens": 189,
+    "prompt_tokens_details": {
+     "audio_tokens": 0,
+     "cached_tokens": 0
+    },
+    "total_tokens": 489
+   },
+   "ttft": 6.666996002197266,
+   "total_s": 7.05,
+   "used_temperature": true,
+   "sql": "WITH dates AS (\n  SELECT DISTINCT date(created_at) AS d\n  FROM orders\n),\ngaps AS (\n  SELECT CAST(julianday(d) - julianday(LAG(d) OVER (ORDER BY d)) AS INTEGER) AS gap_days\n  FROM dates\n)\nSELECT COALESCE(MAX(gap_days), 0)\nFROM gaps",
+   "pass": true
+  },
+  {
+   "model": "gpt-5.5",
+   "qid": "q17",
+   "text": "WITH completed_order_revenue AS (\n  SELECT\n    o.id,\n    o.customer_id,\n    o.created_at,\n    SUM(oi.quantity * oi.unit_price) AS revenue,\n    ROW_NUMBER() OVER (\n      PARTITION BY o.customer_id\n      ORDER BY o.created_at, o.id\n    ) AS rn\n  FROM orders o\n  JOIN order_items oi ON oi.order_id = o.id\n  WHERE o.status = 'completed'\n  GROUP BY o.id\n)\nSELECT ROUND(\n  1.0 * SUM(CASE WHEN rn = 1 THEN revenue ELSE 0 END) / SUM(revenue),\n  2\n)\nFROM completed_order_revenue;",
+   "usage": {
+    "completion_tokens": 459,
+    "completion_tokens_details": {
+     "accepted_prediction_tokens": 0,
+     "audio_tokens": 0,
+     "reasoning_tokens": 310,
+     "rejected_prediction_tokens": 0
+    },
+    "prompt_tokens": 200,
+    "prompt_tokens_details": {
+     "audio_tokens": 0,
+     "cached_tokens": 0
+    },
+    "total_tokens": 659
+   },
+   "ttft": 9.3298978805542,
+   "total_s": 10.06,
+   "used_temperature": true,
+   "sql": "WITH completed_order_revenue AS (\n  SELECT\n    o.id,\n    o.customer_id,\n    o.created_at,\n    SUM(oi.quantity * oi.unit_price) AS revenue,\n    ROW_NUMBER() OVER (\n      PARTITION BY o.customer_id\n      ORDER BY o.created_at, o.id\n    ) AS rn\n  FROM orders o\n  JOIN order_items oi ON oi.order_id = o.id\n  WHERE o.status = 'completed'\n  GROUP BY o.id\n)\nSELECT ROUND(\n  1.0 * SUM(CASE WHEN rn = 1 THEN revenue ELSE 0 END) / SUM(revenue),\n  2\n)\nFROM completed_order_revenue",
+   "pass": true
+  },
+  {
+   "model": "gpt-5.5",
+   "qid": "q18",
+   "text": "SELECT COUNT(*)\nFROM (\n  SELECT oi.order_id\n  FROM orders o\n  JOIN order_items oi ON oi.order_id = o.id\n  JOIN products p ON p.id = oi.product_id\n  WHERE o.status = 'completed'\n  GROUP BY oi.order_id\n  HAVING COUNT(DISTINCT p.category) >= 3\n) AS qualifying_orders;",
+   "usage": {
+    "completion_tokens": 124,
+    "completion_tokens_details": {
+     "accepted_prediction_tokens": 0,
+     "audio_tokens": 0,
+     "reasoning_tokens": 38,
+     "rejected_prediction_tokens": 0
+    },
+    "prompt_tokens": 174,
+    "prompt_tokens_details": {
+     "audio_tokens": 0,
+     "cached_tokens": 0
+    },
+    "total_tokens": 298
+   },
+   "ttft": 3.8978819847106934,
+   "total_s": 4.89,
+   "used_temperature": true,
+   "sql": "SELECT COUNT(*)\nFROM (\n  SELECT oi.order_id\n  FROM orders o\n  JOIN order_items oi ON oi.order_id = o.id\n  JOIN products p ON p.id = oi.product_id\n  WHERE o.status = 'completed'\n  GROUP BY oi.order_id\n  HAVING COUNT(DISTINCT p.category) >= 3\n) AS qualifying_orders",
+   "pass": true
+  },
+  {
+   "model": "gpt-5.5",
+   "qid": "q19",
+   "text": "WITH RECURSIVE months(month_start) AS (\n  SELECT date('2025-01-01')\n  UNION ALL\n  SELECT date(month_start, '+1 month')\n  FROM months\n  WHERE month_start < date('2025-12-01')\n),\nmonthly_revenue AS (\n  SELECT\n    date(strftime('%Y-%m-01', o.created_at)) AS month_start,\n    SUM(oi.quantity * oi.unit_price) AS revenue\n  FROM orders o\n  JOIN order_items oi ON oi.order_id = o.id\n  WHERE o.status = 'completed'\n    AND o.created_at >= '2025-01-01'\n    AND o.created_at < '2026-01-01'\n  GROUP BY date(strftime('%Y-%m-01', o.created_at))\n),\nrunning AS (\n  SELECT\n    strftime('%Y-%m', m.month_start) AS month,\n    SUM(COALESCE(mr.revenue, 0)) OVER (\n      ORDER BY m.month_start\n      ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW\n    ) AS cumulative_revenue\n  FROM months m\n  LEFT JOIN monthly_revenue mr ON mr.month_start = m.month_start\n)\nSELECT month\nFROM running\nWHERE cumulative_revenue > 200000\nORDER BY month\nLIMIT 1;",
+   "usage": {
+    "completion_tokens": 773,
+    "completion_tokens_details": {
+     "accepted_prediction_tokens": 0,
+     "audio_tokens": 0,
+     "reasoning_tokens": 485,
+     "rejected_prediction_tokens": 0
+    },
+    "prompt_tokens": 195,
+    "prompt_tokens_details": {
+     "audio_tokens": 0,
+     "cached_tokens": 0
+    },
+    "total_tokens": 968
+   },
+   "ttft": 8.257062196731567,
+   "total_s": 10.55,
+   "used_temperature": true,
+   "sql": "WITH RECURSIVE months(month_start) AS (\n  SELECT date('2025-01-01')\n  UNION ALL\n  SELECT date(month_start, '+1 month')\n  FROM months\n  WHERE month_start < date('2025-12-01')\n),\nmonthly_revenue AS (\n  SELECT\n    date(strftime('%Y-%m-01', o.created_at)) AS month_start,\n    SUM(oi.quantity * oi.unit_price) AS revenue\n  FROM orders o\n  JOIN order_items oi ON oi.order_id = o.id\n  WHERE o.status = 'completed'\n    AND o.created_at >= '2025-01-01'\n    AND o.created_at < '2026-01-01'\n  GROUP BY date(strftime('%Y-%m-01', o.created_at))\n),\nrunning AS (\n  SELECT\n    strftime('%Y-%m', m.month_start) AS month,\n    SUM(COALESCE(mr.revenue, 0)) OVER (\n      ORDER BY m.month_start\n      ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW\n    ) AS cumulative_revenue\n  FROM months m\n  LEFT JOIN monthly_revenue mr ON mr.month_start = m.month_start\n)\nSELECT month\nFROM running\nWHERE cumulative_revenue > 200000\nORDER BY month\nLIMIT 1",
+   "pass": true
+  },
+  {
+   "model": "gpt-5.5",
+   "qid": "q20",
+   "text": "SELECT ROUND(AVG(category_count), 2)\nFROM (\n  SELECT o.id, COUNT(DISTINCT p.category) AS category_count\n  FROM orders o\n  LEFT JOIN order_items oi ON oi.order_id = o.id\n  LEFT JOIN products p ON p.id = oi.product_id\n  WHERE o.status = 'completed'\n  GROUP BY o.id\n);",
+   "usage": {
+    "completion_tokens": 214,
+    "completion_tokens_details": {
+     "accepted_prediction_tokens": 0,
+     "audio_tokens": 0,
+     "reasoning_tokens": 129,
+     "rejected_prediction_tokens": 0
+    },
+    "prompt_tokens": 179,
+    "prompt_tokens_details": {
+     "audio_tokens": 0,
+     "cached_tokens": 0
+    },
+    "total_tokens": 393
+   },
+   "ttft": 4.9732160568237305,
+   "total_s": 5.65,
+   "used_temperature": true,
+   "sql": "SELECT ROUND(AVG(category_count), 2)\nFROM (\n  SELECT o.id, COUNT(DISTINCT p.category) AS category_count\n  FROM orders o\n  LEFT JOIN order_items oi ON oi.order_id = o.id\n  LEFT JOIN products p ON p.id = oi.product_id\n  WHERE o.status = 'completed'\n  GROUP BY o.id\n)",
+   "pass": true
+  },
+  {
+   "model": "gemini-3.1-pro",
+   "qid": "q11",
+   "text": "WITH OrderValues AS (SELECT SUM(oi.quantity * oi.unit_price) AS order_value FROM orders o JOIN order_items oi ON o.id = oi.order_id WHERE o.status = 'completed' GROUP BY o.id), RankedValues AS (SELECT order_value, ROW_NUMBER() OVER (ORDER BY order_value) AS rn, COUNT(*) OVER () AS cnt FROM OrderValues) SELECT ROUND(AVG(order_value), 2) FROM RankedValues WHERE rn IN ((cnt + 1) / 2, (cnt + 2) / 2)",
+   "usage": {
+    "completion_tokens": 1765,
+    "completion_tokens_details": {
+     "reasoning_tokens": 1639
+    },
+    "prompt_tokens": 220,
+    "total_tokens": 1985
+   },
+   "ttft": 14.352156162261963,
+   "total_s": 15.16,
+   "used_temperature": true,
+   "sql": "WITH OrderValues AS (SELECT SUM(oi.quantity * oi.unit_price) AS order_value FROM orders o JOIN order_items oi ON o.id = oi.order_id WHERE o.status = 'completed' GROUP BY o.id), RankedValues AS (SELECT order_value, ROW_NUMBER() OVER (ORDER BY order_value) AS rn, COUNT(*) OVER () AS cnt FROM OrderValues) SELECT ROUND(AVG(order_value), 2) FROM RankedValues WHERE rn IN ((cnt + 1) / 2, (cnt + 2) / 2)",
+   "pass": true
+  },
+  {
+   "model": "gemini-3.1-pro",
+   "qid": "q12",
+   "text": "SELECT country, name FROM (SELECT c.country, c.name, ROW_NUMBER() OVER (PARTITION BY c.country ORDER BY SUM(oi.quantity * oi.unit_price) DESC, c.name ASC) AS rn FROM customers c JOIN orders o ON c.id = o.customer_id JOIN order_items oi ON o.id = oi.order_id WHERE o.status = 'completed' GROUP BY c.id, c.country, c.name) WHERE rn = 1",
+   "usage": {
+    "completion_tokens": 2839,
+    "completion_tokens_details": {
+     "reasoning_tokens": 2731
+    },
+    "prompt_tokens": 204,
+    "total_tokens": 3043
+   },
+   "ttft": 23.573092937469482,
+   "total_s": 24.27,
+   "used_temperature": true,
+   "sql": "SELECT country, name FROM (SELECT c.country, c.name, ROW_NUMBER() OVER (PARTITION BY c.country ORDER BY SUM(oi.quantity * oi.unit_price) DESC, c.name ASC) AS rn FROM customers c JOIN orders o ON c.id = o.customer_id JOIN order_items oi ON o.id = oi.order_id WHERE o.status = 'completed' GROUP BY c.id, c.country, c.name) WHERE rn = 1",
+   "pass": true
+  },
+  {
+   "model": "gemini-3.1-pro",
+   "qid": "q13",
+   "text": "WITH RECURSIVE months(month) AS (\n  SELECT '2025-01'\n  UNION ALL\n  SELECT strftime('%Y-%m', month || '-01', '+1 month')\n  FROM months\n  WHERE month < '2025-12'\n),\nmonthly_revenue AS (\n  SELECT \n    m.month,\n    COALESCE(SUM(oi.quantity * oi.unit_price), 0) AS revenue\n  FROM months m\n  LEFT JOIN orders o ON strftime('%Y-%m', o.created_at) = m.month AND o.status = 'completed'\n  LEFT JOIN order_items oi ON o.id = oi.order_id\n  GROUP BY m.month\n)\nSELECT month\nFROM (\n  SELECT \n    month,\n    revenue - LAG(revenue) OVER (ORDER BY month) AS increase\n  FROM monthly_revenue\n)\nWHERE month >= '2025-02'\nORDER BY increase DESC\nLIMIT 1",
+   "usage": {
+    "completion_tokens": 4892,
+    "completion_tokens_details": {
+     "reasoning_tokens": 4662
+    },
+    "prompt_tokens": 212,
+    "total_tokens": 5104
+   },
+   "ttft": 38.30286717414856,
+   "total_s": 39.68,
+   "used_temperature": true,
+   "sql": "WITH RECURSIVE months(month) AS (\n  SELECT '2025-01'\n  UNION ALL\n  SELECT strftime('%Y-%m', month || '-01', '+1 month')\n  FROM months\n  WHERE month < '2025-12'\n),\nmonthly_revenue AS (\n  SELECT \n    m.month,\n    COALESCE(SUM(oi.quantity * oi.unit_price), 0) AS revenue\n  FROM months m\n  LEFT JOIN orders o ON strftime('%Y-%m', o.created_at) = m.month AND o.status = 'completed'\n  LEFT JOIN order_items oi ON o.id = oi.order_id\n  GROUP BY m.month\n)\nSELECT month\nFROM (\n  SELECT \n    month,\n    revenue - LAG(revenue) OVER (ORDER BY month) AS increase\n  FROM monthly_revenue\n)\nWHERE month >= '2025-02'\nORDER BY increase DESC\nLIMIT 1",
+   "pass": true
+  },
+  {
+   "model": "gemini-3.1-pro",
+   "qid": "q14",
+   "text": "SELECT COUNT(DISTINCT customer_id) FROM orders WHERE customer_id NOT IN (SELECT customer_id FROM orders WHERE status != 'completed')",
+   "usage": {
+    "completion_tokens": 1458,
+    "completion_tokens_details": {
+     "reasoning_tokens": 1428
+    },
+    "prompt_tokens": 191,
+    "total_tokens": 1649
+   },
+   "ttft": 14.229303121566772,
+   "total_s": 14.45,
+   "used_temperature": true,
+   "sql": "SELECT COUNT(DISTINCT customer_id) FROM orders WHERE customer_id NOT IN (SELECT customer_id FROM orders WHERE status != 'completed')",
+   "pass": true
+  },
+  {
+   "model": "gemini-3.1-pro",
+   "qid": "q15",
+   "text": "SELECT p1.name, p2.name FROM order_items oi1 JOIN products p1 ON oi1.product_id = p1.id JOIN order_items oi2 ON oi1.order_id = oi2.order_id JOIN products p2 ON oi2.product_id = p2.id WHERE p1.name < p2.name GROUP BY p1.name, p2.name ORDER BY COUNT(DISTINCT oi1.order_id) DESC, p1.name ASC, p2.name ASC LIMIT 1",
+   "usage": {
+    "completion_tokens": 3203,
+    "completion_tokens_details": {
+     "reasoning_tokens": 3085
+    },
+    "prompt_tokens": 215,
+    "total_tokens": 3418
+   },
+   "ttft": 25.961920976638794,
+   "total_s": 26.7,
+   "used_temperature": true,
+   "sql": "SELECT p1.name, p2.name FROM order_items oi1 JOIN products p1 ON oi1.product_id = p1.id JOIN order_items oi2 ON oi1.order_id = oi2.order_id JOIN products p2 ON oi2.product_id = p2.id WHERE p1.name < p2.name GROUP BY p1.name, p2.name ORDER BY COUNT(DISTINCT oi1.order_id) DESC, p1.name ASC, p2.name ASC LIMIT 1",
+   "pass": true
+  },
+  {
+   "model": "gemini-3.1-pro",
+   "qid": "q16",
+   "text": "WITH dates AS (SELECT DISTINCT date(created_at) AS d FROM orders) SELECT CAST(MAX(julianday(d) - julianday(LAG(d) OVER (ORDER BY d))) AS INTEGER) FROM dates",
+   "usage": {
+    "completion_tokens": 1380,
+    "completion_tokens_details": {
+     "reasoning_tokens": 1333
+    },
+    "prompt_tokens": 199,
+    "total_tokens": 1579
+   },
+   "ttft": 13.09188985824585,
+   "total_s": 13.53,
+   "used_temperature": true,
+   "sql": "WITH dates AS (SELECT DISTINCT date(created_at) AS d FROM orders) SELECT CAST(MAX(julianday(d) - julianday(LAG(d) OVER (ORDER BY d))) AS INTEGER) FROM dates",
+   "pass": false,
+   "fail_reason": "sql_error: misuse of window function LAG()"
+  },
+  {
+   "model": "gemini-3.1-pro",
+   "qid": "q17",
+   "text": "WITH order_revenues AS (\n    SELECT o.id, o.customer_id, o.created_at, SUM(oi.quantity * oi.unit_price) AS revenue\n    FROM orders o\n    JOIN order_items oi ON o.id = oi.order_id\n    WHERE o.status = 'completed'\n    GROUP BY o.id\n)\nSELECT ROUND(SUM(CASE WHEN rn = 1 THEN revenue ELSE 0 END) / SUM(revenue), 2)\nFROM (\n    SELECT revenue, ROW_NUMBER() OVER(PARTITION BY customer_id ORDER BY created_at ASC, id ASC) AS rn\n    FROM order_revenues\n)",
+   "usage": {
+    "completion_tokens": 2788,
+    "completion_tokens_details": {
+     "reasoning_tokens": 2640
+    },
+    "prompt_tokens": 213,
+    "total_tokens": 3001
+   },
+   "ttft": 23.27902579307556,
+   "total_s": 24.36,
+   "used_temperature": true,
+   "sql": "WITH order_revenues AS (\n    SELECT o.id, o.customer_id, o.created_at, SUM(oi.quantity * oi.unit_price) AS revenue\n    FROM orders o\n    JOIN order_items oi ON o.id = oi.order_id\n    WHERE o.status = 'completed'\n    GROUP BY o.id\n)\nSELECT ROUND(SUM(CASE WHEN rn = 1 THEN revenue ELSE 0 END) / SUM(revenue), 2)\nFROM (\n    SELECT revenue, ROW_NUMBER() OVER(PARTITION BY customer_id ORDER BY created_at ASC, id ASC) AS rn\n    FROM order_revenues\n)",
+   "pass": true
+  },
+  {
+   "model": "gemini-3.1-pro",
+   "qid": "q18",
+   "text": "SELECT COUNT(*) FROM (SELECT o.id FROM orders o JOIN order_items oi ON o.id = oi.order_id JOIN products p ON oi.product_id = p.id WHERE o.status = 'completed' GROUP BY o.id HAVING COUNT(DISTINCT p.category) >= 3)",
+   "usage": {
+    "completion_tokens": 869,
+    "completion_tokens_details": {
+     "reasoning_tokens": 803
+    },
+    "prompt_tokens": 184,
+    "total_tokens": 1053
+   },
+   "ttft": 8.84352993965149,
+   "total_s": 9.21,
+   "used_temperature": true,
+   "sql": "SELECT COUNT(*) FROM (SELECT o.id FROM orders o JOIN order_items oi ON o.id = oi.order_id JOIN products p ON oi.product_id = p.id WHERE o.status = 'completed' GROUP BY o.id HAVING COUNT(DISTINCT p.category) >= 3)",
+   "pass": true
+  },
+  {
+   "model": "gemini-3.1-pro",
+   "qid": "q19",
+   "text": "WITH MonthlyRevenue AS (SELECT strftime('%Y-%m', orders.created_at) AS month, SUM(order_items.quantity * order_items.unit_price) AS revenue FROM orders JOIN order_items ON orders.id = order_items.order_id WHERE orders.status = 'completed' AND orders.created_at LIKE '2025-%' GROUP BY month), CumulativeRevenue AS (SELECT month, SUM(revenue) OVER (ORDER BY month) AS cumulative_revenue FROM MonthlyRevenue) SELECT month FROM CumulativeRevenue WHERE cumulative_revenue > 200000 ORDER BY month LIMIT 1",
+   "usage": {
+    "completion_tokens": 1903,
+    "completion_tokens_details": {
+     "reasoning_tokens": 1771
+    },
+    "prompt_tokens": 215,
+    "total_tokens": 2118
+   },
+   "ttft": 15.820338010787964,
+   "total_s": 16.55,
+   "used_temperature": true,
+   "sql": "WITH MonthlyRevenue AS (SELECT strftime('%Y-%m', orders.created_at) AS month, SUM(order_items.quantity * order_items.unit_price) AS revenue FROM orders JOIN order_items ON orders.id = order_items.order_id WHERE orders.status = 'completed' AND orders.created_at LIKE '2025-%' GROUP BY month), CumulativeRevenue AS (SELECT month, SUM(revenue) OVER (ORDER BY month) AS cumulative_revenue FROM MonthlyRevenue) SELECT month FROM CumulativeRevenue WHERE cumulative_revenue > 200000 ORDER BY month LIMIT 1",
+   "pass": true
+  },
+  {
+   "model": "gemini-3.1-pro",
+   "qid": "q20",
+   "text": "SELECT ROUND(AVG(cat_count), 2) FROM (SELECT COUNT(DISTINCT p.category) AS cat_count FROM orders o JOIN order_items oi ON o.id = oi.order_id JOIN products p ON oi.product_id = p.id WHERE o.status = 'completed' GROUP BY o.id)",
+   "usage": {
+    "completion_tokens": 1234,
+    "completion_tokens_details": {
+     "reasoning_tokens": 1162
+    },
+    "prompt_tokens": 189,
+    "total_tokens": 1423
+   },
+   "ttft": 12.593058824539185,
+   "total_s": 13.3,
+   "used_temperature": true,
+   "sql": "SELECT ROUND(AVG(cat_count), 2) FROM (SELECT COUNT(DISTINCT p.category) AS cat_count FROM orders o JOIN order_items oi ON o.id = oi.order_id JOIN products p ON oi.product_id = p.id WHERE o.status = 'completed' GROUP BY o.id)",
+   "pass": true
+  },
+  {
+   "model": "deepseek-v4-pro",
+   "qid": "q11",
+   "text": "```sql\nWITH order_values AS (\n    SELECT SUM(oi.quantity * oi.unit_price) AS value\n    FROM orders o\n    JOIN order_items oi ON o.id = oi.order_id\n    WHERE o.status = 'completed'\n    GROUP BY o.id\n),\nranked AS (\n    SELECT value,\n           ROW_NUMBER() OVER (ORDER BY value) AS rn,\n           COUNT(*) OVER () AS total\n    FROM order_values\n)\nSELECT ROUND(AVG(value), 2) AS median\nFROM ranked\nWHERE rn IN ((total + 1) / 2, (total + 2) / 2);\n```",
+   "usage": null,
+   "ttft": 9.25560212135315,
+   "total_s": 10.43,
+   "used_temperature": true,
+   "sql": "WITH order_values AS (\n    SELECT SUM(oi.quantity * oi.unit_price) AS value\n    FROM orders o\n    JOIN order_items oi ON o.id = oi.order_id\n    WHERE o.status = 'completed'\n    GROUP BY o.id\n),\nranked AS (\n    SELECT value,\n           ROW_NUMBER() OVER (ORDER BY value) AS rn,\n           COUNT(*) OVER () AS total\n    FROM order_values\n)\nSELECT ROUND(AVG(value), 2) AS median\nFROM ranked\nWHERE rn IN ((total + 1) / 2, (total + 2) / 2)",
+   "pass": true
+  },
+  {
+   "model": "deepseek-v4-pro",
+   "qid": "q12",
+   "text": "WITH customer_spend AS (\n    SELECT c.id, c.name, c.country, SUM(oi.quantity * oi.unit_price) AS total_spend\n    FROM customers c\n    JOIN orders o ON c.id = o.customer_id\n    JOIN order_items oi ON o.id = oi.order_id\n    WHERE o.status = 'completed'\n    GROUP BY c.id, c.name, c.country\n),\nranked AS (\n    SELECT country, name,\n           ROW_NUMBER() OVER (PARTITION BY country ORDER BY total_spend DESC, name ASC) AS rn\n    FROM customer_spend\n)\nSELECT country, name\nFROM ranked\nWHERE rn = 1\nORDER BY country;",
+   "usage": null,
+   "ttft": 10.881999969482422,
+   "total_s": 12.04,
+   "used_temperature": true,
+   "sql": "WITH customer_spend AS (\n    SELECT c.id, c.name, c.country, SUM(oi.quantity * oi.unit_price) AS total_spend\n    FROM customers c\n    JOIN orders o ON c.id = o.customer_id\n    JOIN order_items oi ON o.id = oi.order_id\n    WHERE o.status = 'completed'\n    GROUP BY c.id, c.name, c.country\n),\nranked AS (\n    SELECT country, name,\n           ROW_NUMBER() OVER (PARTITION BY country ORDER BY total_spend DESC, name ASC) AS rn\n    FROM customer_spend\n)\nSELECT country, name\nFROM ranked\nWHERE rn = 1\nORDER BY country",
+   "pass": true
+  },
+  {
+   "model": "deepseek-v4-pro",
+   "qid": "q13",
+   "text": "WITH months AS (\n    SELECT 1 AS n\n    UNION ALL\n    SELECT n + 1 FROM months WHERE n < 12\n),\nmonth_strings AS (\n    SELECT printf('%04d-%02d', 2025, n) AS month\n    FROM months\n),\nrevenue AS (\n    SELECT strftime('%Y-%m', o.created_at) AS month,\n           SUM(oi.quantity * oi.unit_price) AS rev\n    FROM orders o\n    JOIN order_items oi ON o.id = oi.order_id\n    WHERE o.status = 'completed' AND o.created_at >= '2025-01-01' AND o.created_at < '2026-01-01'\n    GROUP BY month\n),\nmonthly AS (\n    SELECT ms.month, COALESCE(r.rev, 0) AS rev\n    FROM month_strings ms\n    LEFT JOIN revenue r ON ms.month = r.month\n),\nlagged AS (\n    SELECT month, rev, LAG(rev) OVER (ORDER BY month) AS prev_rev\n    FROM monthly\n)\nSELECT month\nFROM lagged\nWHERE month >= '2025-02'\nORDER BY ABS(rev - prev_rev) DESC, month\nLIMIT 1;",
+   "usage": null,
+   "ttft": 23.482417821884155,
+   "total_s": 25.48,
+   "used_temperature": true,
+   "sql": "WITH months AS (\n    SELECT 1 AS n\n    UNION ALL\n    SELECT n + 1 FROM months WHERE n < 12\n),\nmonth_strings AS (\n    SELECT printf('%04d-%02d', 2025, n) AS month\n    FROM months\n),\nrevenue AS (\n    SELECT strftime('%Y-%m', o.created_at) AS month,\n           SUM(oi.quantity * oi.unit_price) AS rev\n    FROM orders o\n    JOIN order_items oi ON o.id = oi.order_id\n    WHERE o.status = 'completed' AND o.created_at >= '2025-01-01' AND o.created_at < '2026-01-01'\n    GROUP BY month\n),\nmonthly AS (\n    SELECT ms.month, COALESCE(r.rev, 0) AS rev\n    FROM month_strings ms\n    LEFT JOIN revenue r ON ms.month = r.month\n),\nlagged AS (\n    SELECT month, rev, LAG(rev) OVER (ORDER BY month) AS prev_rev\n    FROM monthly\n)\nSELECT month\nFROM lagged\nWHERE month >= '2025-02'\nORDER BY ABS(rev - prev_rev) DESC, month\nLIMIT 1",
+   "pass": true
+  },
+  {
+   "model": "deepseek-v4-pro",
+   "qid": "q14",
+   "text": "SELECT COUNT(*) FROM (SELECT customer_id FROM orders GROUP BY customer_id HAVING SUM(status = 'completed') = COUNT(*))",
+   "usage": null,
+   "ttft": 8.679410934448242,
+   "total_s": 8.85,
+   "used_temperature": true,
+   "sql": "SELECT COUNT(*) FROM (SELECT customer_id FROM orders GROUP BY customer_id HAVING SUM(status = 'completed') = COUNT(*))",
+   "pass": true
+  },
+  {
+   "model": "deepseek-v4-pro",
+   "qid": "q15",
+   "text": "WITH order_products AS (\n    SELECT DISTINCT order_id, product_id FROM order_items\n),\npair_counts AS (\n    SELECT \n        op1.product_id AS pid1, \n        op2.product_id AS pid2, \n        COUNT(*) AS cnt\n    FROM order_products op1\n    JOIN order_products op2 \n        ON op1.order_id = op2.order_id \n        AND op1.product_id < op2.product_id\n    GROUP BY 1, 2\n),\npair_names AS (\n    SELECT \n        p1.name AS name1, \n        p2.name AS name2, \n        cnt,\n        MIN(p1.name, p2.name) AS sorted_name1,\n        MAX(p1.name, p2.name) AS sorted_name2\n    FROM pair_counts\n    JOIN products p1 ON p1.id = pid1\n    JOIN products p2 ON p2.id = pid2\n)\nSELECT sorted_name1, sorted_name2\nFROM pair_names\nORDER BY cnt DESC, sorted_name1, sorted_name2\nLIMIT 1;",
+   "usage": null,
+   "ttft": 24.720773220062256,
+   "total_s": 26.53,
+   "used_temperature": true,
+   "sql": "WITH order_products AS (\n    SELECT DISTINCT order_id, product_id FROM order_items\n),\npair_counts AS (\n    SELECT \n        op1.product_id AS pid1, \n        op2.product_id AS pid2, \n        COUNT(*) AS cnt\n    FROM order_products op1\n    JOIN order_products op2 \n        ON op1.order_id = op2.order_id \n        AND op1.product_id < op2.product_id\n    GROUP BY 1, 2\n),\npair_names AS (\n    SELECT \n        p1.name AS name1, \n        p2.name AS name2, \n        cnt,\n        MIN(p1.name, p2.name) AS sorted_name1,\n        MAX(p1.name, p2.name) AS sorted_name2\n    FROM pair_counts\n    JOIN products p1 ON p1.id = pid1\n    JOIN products p2 ON p2.id = pid2\n)\nSELECT sorted_name1, sorted_name2\nFROM pair_names\nORDER BY cnt DESC, sorted_name1, sorted_name2\nLIMIT 1",
+   "pass": true
+  },
+  {
+   "model": "deepseek-v4-pro",
+   "qid": "q16",
+   "text": "SELECT MAX(CAST(JULIANDAY(dt) - JULIANDAY(prev_dt) AS INTEGER)) AS max_gap_days\nFROM (\n    SELECT dt, LAG(dt) OVER (ORDER BY dt) AS prev_dt\n    FROM (SELECT DISTINCT date(created_at) AS dt FROM orders)\n) AS gaps\nWHERE prev_dt IS NOT NULL;",
+   "usage": null,
+   "ttft": 10.60811996459961,
+   "total_s": 11.38,
+   "used_temperature": true,
+   "sql": "SELECT MAX(CAST(JULIANDAY(dt) - JULIANDAY(prev_dt) AS INTEGER)) AS max_gap_days\nFROM (\n    SELECT dt, LAG(dt) OVER (ORDER BY dt) AS prev_dt\n    FROM (SELECT DISTINCT date(created_at) AS dt FROM orders)\n) AS gaps\nWHERE prev_dt IS NOT NULL",
+   "pass": true
+  },
+  {
+   "model": "deepseek-v4-pro",
+   "qid": "q17",
+   "text": "WITH completed_orders AS (\n  SELECT o.id, o.customer_id, o.created_at,\n         SUM(oi.quantity * oi.unit_price) AS revenue\n  FROM orders o\n  JOIN order_items oi ON o.id = oi.order_id\n  WHERE o.status = 'completed'\n  GROUP BY o.id, o.customer_id, o.created_at\n),\nfirst_orders AS (\n  SELECT id, customer_id, revenue\n  FROM (\n    SELECT *, ROW_NUMBER() OVER (PARTITION BY customer_id ORDER BY created_at, id) AS rn\n    FROM completed_orders\n  ) t\n  WHERE rn = 1\n)\nSELECT ROUND(\n  (SELECT COALESCE(SUM(revenue), 0) FROM first_orders) /\n  (SELECT NULLIF(SUM(revenue), 0) FROM completed_orders),\n  2\n) AS fraction;",
+   "usage": null,
+   "ttft": 12.2002112865448,
+   "total_s": 13.82,
+   "used_temperature": true,
+   "sql": "WITH completed_orders AS (\n  SELECT o.id, o.customer_id, o.created_at,\n         SUM(oi.quantity * oi.unit_price) AS revenue\n  FROM orders o\n  JOIN order_items oi ON o.id = oi.order_id\n  WHERE o.status = 'completed'\n  GROUP BY o.id, o.customer_id, o.created_at\n),\nfirst_orders AS (\n  SELECT id, customer_id, revenue\n  FROM (\n    SELECT *, ROW_NUMBER() OVER (PARTITION BY customer_id ORDER BY created_at, id) AS rn\n    FROM completed_orders\n  ) t\n  WHERE rn = 1\n)\nSELECT ROUND(\n  (SELECT COALESCE(SUM(revenue), 0) FROM first_orders) /\n  (SELECT NULLIF(SUM(revenue), 0) FROM completed_orders),\n  2\n) AS fraction",
+   "pass": true
+  },
+  {
+   "model": "deepseek-v4-pro",
+   "qid": "q18",
+   "text": "SELECT COUNT(*) \nFROM (\n    SELECT o.id\n    FROM orders o\n    JOIN order_items oi ON o.id = oi.order_id\n    JOIN products p ON oi.product_id = p.id\n    WHERE o.status = 'completed'\n    GROUP BY o.id\n    HAVING COUNT(DISTINCT p.category) >= 3\n) AS subquery;",
+   "usage": null,
+   "ttft": 4.872166156768799,
+   "total_s": 5.37,
+   "used_temperature": true,
+   "sql": "SELECT COUNT(*) \nFROM (\n    SELECT o.id\n    FROM orders o\n    JOIN order_items oi ON o.id = oi.order_id\n    JOIN products p ON oi.product_id = p.id\n    WHERE o.status = 'completed'\n    GROUP BY o.id\n    HAVING COUNT(DISTINCT p.category) >= 3\n) AS subquery",
+   "pass": true
+  },
+  {
+   "model": "deepseek-v4-pro",
+   "qid": "q19",
+   "text": "```sql\nWITH monthly_revenue AS (\n  SELECT strftime('%Y-%m', o.created_at) AS month,\n         SUM(oi.quantity * oi.unit_price) AS revenue\n  FROM orders o\n  JOIN order_items oi ON o.id = oi.order_id\n  WHERE o.status = 'completed'\n    AND o.created_at >= '2025-01-01'\n    AND o.created_at < '2026-01-01'\n  GROUP BY month\n),\ncumulative AS (\n  SELECT month,\n         SUM(revenue) OVER (ORDER BY month ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW) AS cum_revenue\n  FROM monthly_revenue\n)\nSELECT month\nFROM cumulative\nWHERE cum_revenue > 200000\nORDER BY month\nLIMIT 1;\n```",
+   "usage": null,
+   "ttft": 12.645454168319702,
+   "total_s": 13.98,
+   "used_temperature": true,
+   "sql": "WITH monthly_revenue AS (\n  SELECT strftime('%Y-%m', o.created_at) AS month,\n         SUM(oi.quantity * oi.unit_price) AS revenue\n  FROM orders o\n  JOIN order_items oi ON o.id = oi.order_id\n  WHERE o.status = 'completed'\n    AND o.created_at >= '2025-01-01'\n    AND o.created_at < '2026-01-01'\n  GROUP BY month\n),\ncumulative AS (\n  SELECT month,\n         SUM(revenue) OVER (ORDER BY month ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW) AS cum_revenue\n  FROM monthly_revenue\n)\nSELECT month\nFROM cumulative\nWHERE cum_revenue > 200000\nORDER BY month\nLIMIT 1",
+   "pass": true
+  },
+  {
+   "model": "deepseek-v4-pro",
+   "qid": "q20",
+   "text": "SELECT ROUND(AVG(cat_cnt), 2) AS avg_distinct_categories\nFROM (\n    SELECT COUNT(DISTINCT p.category) AS cat_cnt\n    FROM orders o\n    JOIN order_items oi ON o.id = oi.order_id\n    JOIN products p ON oi.product_id = p.id\n    WHERE o.status = 'completed'\n    GROUP BY o.id\n) AS sub;",
+   "usage": null,
+   "ttft": 6.992599725723267,
+   "total_s": 7.73,
+   "used_temperature": true,
+   "sql": "SELECT ROUND(AVG(cat_cnt), 2) AS avg_distinct_categories\nFROM (\n    SELECT COUNT(DISTINCT p.category) AS cat_cnt\n    FROM orders o\n    JOIN order_items oi ON o.id = oi.order_id\n    JOIN products p ON oi.product_id = p.id\n    WHERE o.status = 'completed'\n    GROUP BY o.id\n) AS sub",
+   "pass": true
+  },
+  {
+   "model": "kimi-k2.7-code",
+   "qid": "q11",
+   "text": "WITH completed_orders AS (\n  SELECT o.id, COALESCE(SUM(oi.quantity * oi.unit_price), 0) AS order_value\n  FROM orders o\n  LEFT JOIN order_items oi ON o.id = oi.order_id\n  WHERE o.status = 'completed'\n  GROUP BY o.id\n),\nranked AS (\n  SELECT order_value,\n         ROW_NUMBER() OVER (ORDER BY order_value) AS rn,\n         COUNT(*) OVER () AS n\n  FROM completed_orders\n)\nSELECT ROUND(AVG(order_value), 2)\nFROM ranked\nWHERE rn IN (FLOOR((n + 1) / 2.0), CEIL((n + 1) / 2.0));",
+   "usage": null,
+   "ttft": 10.036738872528076,
+   "total_s": 10.76,
+   "used_temperature": true,
+   "sql": "WITH completed_orders AS (\n  SELECT o.id, COALESCE(SUM(oi.quantity * oi.unit_price), 0) AS order_value\n  FROM orders o\n  LEFT JOIN order_items oi ON o.id = oi.order_id\n  WHERE o.status = 'completed'\n  GROUP BY o.id\n),\nranked AS (\n  SELECT order_value,\n         ROW_NUMBER() OVER (ORDER BY order_value) AS rn,\n         COUNT(*) OVER () AS n\n  FROM completed_orders\n)\nSELECT ROUND(AVG(order_value), 2)\nFROM ranked\nWHERE rn IN (FLOOR((n + 1) / 2.0), CEIL((n + 1) / 2.0))",
+   "pass": true
+  },
+  {
+   "model": "kimi-k2.7-code",
+   "qid": "q12",
+   "text": "WITH customer_spend AS (\n  SELECT c.country, c.name, SUM(oi.quantity * oi.unit_price) AS total_spend\n  FROM customers c\n  JOIN orders o ON o.customer_id = c.id\n  JOIN order_items oi ON oi.order_id = o.id\n  WHERE o.status = 'completed'\n  GROUP BY c.country, c.name, c.id\n),\nranked AS (\n  SELECT country, name,\n         ROW_NUMBER() OVER (PARTITION BY country ORDER BY total_spend DESC, name ASC) AS rn\n  FROM customer_spend\n)\nSELECT country, name\nFROM ranked\nWHERE rn = 1;",
+   "usage": null,
+   "ttft": 11.168761968612671,
+   "total_s": 12.52,
+   "used_temperature": true,
+   "sql": "WITH customer_spend AS (\n  SELECT c.country, c.name, SUM(oi.quantity * oi.unit_price) AS total_spend\n  FROM customers c\n  JOIN orders o ON o.customer_id = c.id\n  JOIN order_items oi ON oi.order_id = o.id\n  WHERE o.status = 'completed'\n  GROUP BY c.country, c.name, c.id\n),\nranked AS (\n  SELECT country, name,\n         ROW_NUMBER() OVER (PARTITION BY country ORDER BY total_spend DESC, name ASC) AS rn\n  FROM customer_spend\n)\nSELECT country, name\nFROM ranked\nWHERE rn = 1",
+   "pass": true
+  },
+  {
+   "model": "kimi-k2.7-code",
+   "qid": "q13",
+   "text": "WITH RECURSIVE months(month) AS (\n  SELECT '2025-01'\n  UNION ALL\n  SELECT strftime('%Y-%m', date(month || '-01', '+1 month'))\n  FROM months\n  WHERE month < '2025-12'\n),\nmonthly_revenue AS (\n  SELECT strftime('%Y-%m', o.created_at) AS month,\n         SUM(oi.quantity * oi.unit_price) AS revenue\n  FROM orders o\n  JOIN order_items oi ON o.id = oi.order_id\n  WHERE o.status = 'completed'\n    AND strftime('%Y', o.created_at) = '2025'\n  GROUP BY month\n),\nall_months AS (\n  SELECT m.month, COALESCE(r.revenue, 0) AS revenue\n  FROM months m\n  LEFT JOIN monthly_revenue r ON m.month = r.month\n),\nchanges AS (\n  SELECT month,\n         revenue - LAG(revenue) OVER (ORDER BY month) AS revenue_increase\n  FROM all_months\n)\nSELECT month\nFROM changes\nWHERE month BETWEEN '2025-02' AND '2025-12'\nORDER BY revenue_increase DESC, month ASC\nLIMIT 1;",
+   "usage": null,
+   "ttft": 30.37622094154358,
+   "total_s": 31.95,
+   "used_temperature": true,
+   "sql": "WITH RECURSIVE months(month) AS (\n  SELECT '2025-01'\n  UNION ALL\n  SELECT strftime('%Y-%m', date(month || '-01', '+1 month'))\n  FROM months\n  WHERE month < '2025-12'\n),\nmonthly_revenue AS (\n  SELECT strftime('%Y-%m', o.created_at) AS month,\n         SUM(oi.quantity * oi.unit_price) AS revenue\n  FROM orders o\n  JOIN order_items oi ON o.id = oi.order_id\n  WHERE o.status = 'completed'\n    AND strftime('%Y', o.created_at) = '2025'\n  GROUP BY month\n),\nall_months AS (\n  SELECT m.month, COALESCE(r.revenue, 0) AS revenue\n  FROM months m\n  LEFT JOIN monthly_revenue r ON m.month = r.month\n),\nchanges AS (\n  SELECT month,\n         revenue - LAG(revenue) OVER (ORDER BY month) AS revenue_increase\n  FROM all_months\n)\nSELECT month\nFROM changes\nWHERE month BETWEEN '2025-02' AND '2025-12'\nORDER BY revenue_increase DESC, month ASC\nLIMIT 1",
+   "pass": true
+  },
+  {
+   "model": "kimi-k2.7-code",
+   "qid": "q14",
+   "text": "SELECT COUNT(DISTINCT customer_id) FROM orders WHERE customer_id NOT IN (SELECT customer_id FROM orders WHERE status != 'completed');",
+   "usage": null,
+   "ttft": 6.006714820861816,
+   "total_s": 6.41,
+   "used_temperature": true,
+   "sql": "SELECT COUNT(DISTINCT customer_id) FROM orders WHERE customer_id NOT IN (SELECT customer_id FROM orders WHERE status != 'completed')",
+   "pass": true
+  },
+  {
+   "model": "kimi-k2.7-code",
+   "qid": "q15",
+   "text": "SELECT\n  CASE WHEN p1.name < p2.name THEN p1.name ELSE p2.name END AS product1,\n  CASE WHEN p1.name < p2.name THEN p2.name ELSE p1.name END AS product2\nFROM order_items oi1\nJOIN order_items oi2 ON oi1.order_id = oi2.order_id AND oi1.product_id < oi2.product_id\nJOIN products p1 ON p1.id = oi1.product_id\nJOIN products p2 ON p2.id = oi2.product_id\nGROUP BY oi1.product_id, oi2.product_id\nORDER BY COUNT(DISTINCT oi1.order_id) DESC, product1 ASC, product2 ASC\nLIMIT 1;",
+   "usage": null,
+   "ttft": 41.75660490989685,
+   "total_s": 44.2,
+   "used_temperature": true,
+   "sql": "SELECT\n  CASE WHEN p1.name < p2.name THEN p1.name ELSE p2.name END AS product1,\n  CASE WHEN p1.name < p2.name THEN p2.name ELSE p1.name END AS product2\nFROM order_items oi1\nJOIN order_items oi2 ON oi1.order_id = oi2.order_id AND oi1.product_id < oi2.product_id\nJOIN products p1 ON p1.id = oi1.product_id\nJOIN products p2 ON p2.id = oi2.product_id\nGROUP BY oi1.product_id, oi2.product_id\nORDER BY COUNT(DISTINCT oi1.order_id) DESC, product1 ASC, product2 ASC\nLIMIT 1",
+   "pass": true
+  },
+  {
+   "model": "kimi-k2.7-code",
+   "qid": "q16",
+   "text": "WITH distinct_dates AS (\n  SELECT DISTINCT date(created_at) AS order_date FROM orders\n)\nSELECT COALESCE(MAX(CAST(julianday(order_date) - julianday(LAG(order_date) OVER (ORDER BY order_date)) AS INTEGER)), 0)\nFROM distinct_dates;",
+   "usage": null,
+   "ttft": 21.99806308746338,
+   "total_s": 23.12,
+   "used_temperature": true,
+   "sql": "WITH distinct_dates AS (\n  SELECT DISTINCT date(created_at) AS order_date FROM orders\n)\nSELECT COALESCE(MAX(CAST(julianday(order_date) - julianday(LAG(order_date) OVER (ORDER BY order_date)) AS INTEGER)), 0)\nFROM distinct_dates",
+   "pass": false,
+   "fail_reason": "sql_error: misuse of window function LAG()"
+  },
+  {
+   "model": "kimi-k2.7-code",
+   "qid": "q17",
+   "text": "WITH first_orders AS (\n  SELECT id\n  FROM (\n    SELECT id,\n           ROW_NUMBER() OVER (PARTITION BY customer_id ORDER BY created_at, id) AS rn\n    FROM orders\n    WHERE status = 'completed'\n  ) AS ranked\n  WHERE ranked.rn = 1\n)\nSELECT COALESCE(ROUND(\n  (\n    SELECT SUM(quantity * unit_price)\n    FROM order_items\n    WHERE order_id IN (SELECT id FROM first_orders)\n  ) * 1.0\n  /\n  (\n    SELECT SUM(quantity * unit_price)\n    FROM order_items\n    JOIN orders ON order_items.order_id = orders.id\n    WHERE orders.status = 'completed'\n  )\n, 2), 0);",
+   "usage": null,
+   "ttft": 98.11973905563354,
+   "total_s": 99.35,
+   "used_temperature": true,
+   "sql": "WITH first_orders AS (\n  SELECT id\n  FROM (\n    SELECT id,\n           ROW_NUMBER() OVER (PARTITION BY customer_id ORDER BY created_at, id) AS rn\n    FROM orders\n    WHERE status = 'completed'\n  ) AS ranked\n  WHERE ranked.rn = 1\n)\nSELECT COALESCE(ROUND(\n  (\n    SELECT SUM(quantity * unit_price)\n    FROM order_items\n    WHERE order_id IN (SELECT id FROM first_orders)\n  ) * 1.0\n  /\n  (\n    SELECT SUM(quantity * unit_price)\n    FROM order_items\n    JOIN orders ON order_items.order_id = orders.id\n    WHERE orders.status = 'completed'\n  )\n, 2), 0)",
+   "pass": true
+  },
+  {
+   "model": "kimi-k2.7-code",
+   "qid": "q18",
+   "text": "SELECT COUNT(*) FROM (SELECT o.id FROM orders o JOIN order_items oi ON o.id = oi.order_id JOIN products p ON oi.product_id = p.id WHERE o.status = 'completed' GROUP BY o.id HAVING COUNT(DISTINCT p.category) >= 3) t;",
+   "usage": null,
+   "ttft": 4.675933361053467,
+   "total_s": 5.68,
+   "used_temperature": true,
+   "sql": "SELECT COUNT(*) FROM (SELECT o.id FROM orders o JOIN order_items oi ON o.id = oi.order_id JOIN products p ON oi.product_id = p.id WHERE o.status = 'completed' GROUP BY o.id HAVING COUNT(DISTINCT p.category) >= 3) t",
+   "pass": true
+  },
+  {
+   "model": "kimi-k2.7-code",
+   "qid": "q19",
+   "text": "WITH monthly AS (\n  SELECT strftime('%Y-%m', o.created_at) AS month,\n         SUM(oi.quantity * oi.unit_price) AS revenue\n  FROM orders o\n  JOIN order_items oi ON oi.order_id = o.id\n  WHERE o.status = 'completed'\n    AND strftime('%Y', o.created_at) = '2025'\n  GROUP BY month\n),\ncumulative AS (\n  SELECT month,\n         SUM(revenue) OVER (ORDER BY month) AS cumulative_revenue\n  FROM monthly\n)\nSELECT month\nFROM cumulative\nWHERE cumulative_revenue > 200000\nORDER BY month\nLIMIT 1;",
+   "usage": null,
+   "ttft": 15.653527975082397,
+   "total_s": 18.88,
+   "used_temperature": true,
+   "sql": "WITH monthly AS (\n  SELECT strftime('%Y-%m', o.created_at) AS month,\n         SUM(oi.quantity * oi.unit_price) AS revenue\n  FROM orders o\n  JOIN order_items oi ON oi.order_id = o.id\n  WHERE o.status = 'completed'\n    AND strftime('%Y', o.created_at) = '2025'\n  GROUP BY month\n),\ncumulative AS (\n  SELECT month,\n         SUM(revenue) OVER (ORDER BY month) AS cumulative_revenue\n  FROM monthly\n)\nSELECT month\nFROM cumulative\nWHERE cumulative_revenue > 200000\nORDER BY month\nLIMIT 1",
+   "pass": true
+  },
+  {
+   "model": "kimi-k2.7-code",
+   "qid": "q20",
+   "text": "SELECT ROUND(AVG(category_count), 2)\nFROM (\n    SELECT o.id, COUNT(DISTINCT p.category) AS category_count\n    FROM orders o\n    LEFT JOIN order_items oi ON oi.order_id = o.id\n    LEFT JOIN products p ON p.id = oi.product_id\n    WHERE o.status = 'completed'\n    GROUP BY o.id\n)",
+   "usage": null,
+   "ttft": 8.132526159286499,
+   "total_s": 9.52,
+   "used_temperature": true,
+   "sql": "SELECT ROUND(AVG(category_count), 2)\nFROM (\n    SELECT o.id, COUNT(DISTINCT p.category) AS category_count\n    FROM orders o\n    LEFT JOIN order_items oi ON oi.order_id = o.id\n    LEFT JOIN products p ON p.id = oi.product_id\n    WHERE o.status = 'completed'\n    GROUP BY o.id\n)",
+   "pass": true
+  },
+  {
+   "model": "qwen3.7-plus",
+   "qid": "q11",
+   "text": "WITH order_values AS (\n    SELECT SUM(oi.quantity * oi.unit_price) AS order_value\n    FROM orders o\n    JOIN order_items oi ON o.id = oi.order_id\n    WHERE o.status = 'completed'\n    GROUP BY o.id\n),\nranked AS (\n    SELECT order_value,\n           ROW_NUMBER() OVER (ORDER BY order_value) AS rn,\n           COUNT(*) OVER () AS cnt\n    FROM order_values\n)\nSELECT ROUND(AVG(order_value), 2)\nFROM ranked\nWHERE rn IN ((cnt + 1) / 2, (cnt + 2) / 2);",
+   "usage": {
+    "completion_tokens": 1313,
+    "completion_tokens_details": {
+     "reasoning_tokens": 1174,
+     "text_tokens": 1313
+    },
+    "prompt_tokens": 218,
+    "prompt_tokens_details": {
+     "cached_tokens": 0,
+     "text_tokens": 218
+    },
+    "total_tokens": 1531
+   },
+   "ttft": 24.699140787124634,
+   "total_s": 26.56,
+   "used_temperature": true,
+   "sql": "WITH order_values AS (\n    SELECT SUM(oi.quantity * oi.unit_price) AS order_value\n    FROM orders o\n    JOIN order_items oi ON o.id = oi.order_id\n    WHERE o.status = 'completed'\n    GROUP BY o.id\n),\nranked AS (\n    SELECT order_value,\n           ROW_NUMBER() OVER (ORDER BY order_value) AS rn,\n           COUNT(*) OVER () AS cnt\n    FROM order_values\n)\nSELECT ROUND(AVG(order_value), 2)\nFROM ranked\nWHERE rn IN ((cnt + 1) / 2, (cnt + 2) / 2)",
+   "pass": true
+  },
+  {
+   "model": "qwen3.7-plus",
+   "qid": "q12",
+   "text": "WITH customer_spend AS (\n    SELECT\n        c.country,\n        c.name AS customer_name,\n        SUM(oi.quantity * oi.unit_price) AS total_spend\n    FROM customers c\n    JOIN orders o ON c.id = o.customer_id\n    JOIN order_items oi ON o.id = oi.order_id\n    WHERE o.status = 'completed'\n    GROUP BY c.id, c.name, c.country\n)\nSELECT country, customer_name\nFROM (\n    SELECT\n        country,\n        customer_name,\n        ROW_NUMBER() OVER (PARTITION BY country ORDER BY total_spend DESC, customer_name ASC) AS rn\n    FROM customer_spend\n)\nWHERE rn = 1;",
+   "usage": {
+    "completion_tokens": 1100,
+    "completion_tokens_details": {
+     "reasoning_tokens": 945,
+     "text_tokens": 1100
+    },
+    "prompt_tokens": 204,
+    "prompt_tokens_details": {
+     "cached_tokens": 0,
+     "text_tokens": 204
+    },
+    "total_tokens": 1304
+   },
+   "ttft": 24.71392512321472,
+   "total_s": 28.26,
+   "used_temperature": true,
+   "sql": "WITH customer_spend AS (\n    SELECT\n        c.country,\n        c.name AS customer_name,\n        SUM(oi.quantity * oi.unit_price) AS total_spend\n    FROM customers c\n    JOIN orders o ON c.id = o.customer_id\n    JOIN order_items oi ON o.id = oi.order_id\n    WHERE o.status = 'completed'\n    GROUP BY c.id, c.name, c.country\n)\nSELECT country, customer_name\nFROM (\n    SELECT\n        country,\n        customer_name,\n        ROW_NUMBER() OVER (PARTITION BY country ORDER BY total_spend DESC, customer_name ASC) AS rn\n    FROM customer_spend\n)\nWHERE rn = 1",
+   "pass": true
+  },
+  {
+   "model": "qwen3.7-plus",
+   "qid": "q13",
+   "text": "WITH monthly_revenue AS (\n    SELECT \n        strftime('%Y-%m', o.created_at) AS month,\n        SUM(oi.quantity * oi.unit_price) AS revenue\n    FROM orders o\n    JOIN order_items oi ON oi.order_id = o.id\n    WHERE o.status = 'completed'\n      AND o.created_at >= '2025-01-01'\n      AND o.created_at < '2026-01-01'\n    GROUP BY strftime('%Y-%m', o.created_at)\n),\nmonth_diff AS (\n    SELECT \n        month,\n        revenue,\n        LAG(revenue) OVER (ORDER BY month) AS prev_revenue,\n        ABS(revenue - LAG(revenue) OVER (ORDER BY month)) AS abs_increase\n    FROM monthly_revenue\n)\nSELECT month\nFROM month_diff\nWHERE prev_revenue IS NOT NULL\nORDER BY abs_increase DESC\nLIMIT 1;",
+   "usage": {
+    "completion_tokens": 1046,
+    "completion_tokens_details": {
+     "reasoning_tokens": 835,
+     "text_tokens": 1046
+    },
+    "prompt_tokens": 209,
+    "prompt_tokens_details": {
+     "cached_tokens": 0,
+     "text_tokens": 209
+    },
+    "total_tokens": 1255
+   },
+   "ttft": 21.052865982055664,
+   "total_s": 23.6,
+   "used_temperature": true,
+   "sql": "WITH monthly_revenue AS (\n    SELECT \n        strftime('%Y-%m', o.created_at) AS month,\n        SUM(oi.quantity * oi.unit_price) AS revenue\n    FROM orders o\n    JOIN order_items oi ON oi.order_id = o.id\n    WHERE o.status = 'completed'\n      AND o.created_at >= '2025-01-01'\n      AND o.created_at < '2026-01-01'\n    GROUP BY strftime('%Y-%m', o.created_at)\n),\nmonth_diff AS (\n    SELECT \n        month,\n        revenue,\n        LAG(revenue) OVER (ORDER BY month) AS prev_revenue,\n        ABS(revenue - LAG(revenue) OVER (ORDER BY month)) AS abs_increase\n    FROM monthly_revenue\n)\nSELECT month\nFROM month_diff\nWHERE prev_revenue IS NOT NULL\nORDER BY abs_increase DESC\nLIMIT 1",
+   "pass": true
+  },
+  {
+   "model": "qwen3.7-plus",
+   "qid": "q14",
+   "text": "SELECT COUNT(*)\nFROM (\n    SELECT customer_id\n    FROM orders\n    GROUP BY customer_id\n    HAVING COUNT(*) = SUM(CASE WHEN status = 'completed' THEN 1 ELSE 0 END)\n)",
+   "usage": {
+    "completion_tokens": 696,
+    "completion_tokens_details": {
+     "reasoning_tokens": 644,
+     "text_tokens": 696
+    },
+    "prompt_tokens": 191,
+    "prompt_tokens_details": {
+     "cached_tokens": 0,
+     "text_tokens": 191
+    },
+    "total_tokens": 887
+   },
+   "ttft": 17.64850091934204,
+   "total_s": 18.3,
+   "used_temperature": true,
+   "sql": "SELECT COUNT(*)\nFROM (\n    SELECT customer_id\n    FROM orders\n    GROUP BY customer_id\n    HAVING COUNT(*) = SUM(CASE WHEN status = 'completed' THEN 1 ELSE 0 END)\n)",
+   "pass": true
+  },
+  {
+   "model": "qwen3.7-plus",
+   "qid": "q15",
+   "text": "WITH product_pairs AS (\n    SELECT \n        o1.order_id,\n        CASE WHEN p1.name < p2.name THEN p1.name ELSE p2.name END AS product1,\n        CASE WHEN p1.name < p2.name THEN p2.name ELSE p1.name END AS product2\n    FROM order_items o1\n    JOIN order_items o2 ON o1.order_id = o2.order_id AND o1.product_id < o2.product_id\n    JOIN products p1 ON o1.product_id = p1.id\n    JOIN products p2 ON o2.product_id = p2.id\n),\ndistinct_pairs AS (\n    SELECT DISTINCT order_id, product1, product2\n    FROM product_pairs\n),\npair_counts AS (\n    SELECT \n        product1,\n        product2,\n        COUNT(*) AS cnt\n    FROM distinct_pairs\n    GROUP BY product1, product2\n)\nSELECT product1, product2\nFROM pair_counts\nORDER BY cnt DESC, product1 ASC, product2 ASC\nLIMIT 1;",
+   "usage": {
+    "completion_tokens": 1648,
+    "completion_tokens_details": {
+     "reasoning_tokens": 1422,
+     "text_tokens": 1648
+    },
+    "prompt_tokens": 218,
+    "prompt_tokens_details": {
+     "cached_tokens": 0,
+     "text_tokens": 218
+    },
+    "total_tokens": 1866
+   },
+   "ttft": 34.92859125137329,
+   "total_s": 39.48,
+   "used_temperature": true,
+   "sql": "WITH product_pairs AS (\n    SELECT \n        o1.order_id,\n        CASE WHEN p1.name < p2.name THEN p1.name ELSE p2.name END AS product1,\n        CASE WHEN p1.name < p2.name THEN p2.name ELSE p1.name END AS product2\n    FROM order_items o1\n    JOIN order_items o2 ON o1.order_id = o2.order_id AND o1.product_id < o2.product_id\n    JOIN products p1 ON o1.product_id = p1.id\n    JOIN products p2 ON o2.product_id = p2.id\n),\ndistinct_pairs AS (\n    SELECT DISTINCT order_id, product1, product2\n    FROM product_pairs\n),\npair_counts AS (\n    SELECT \n        product1,\n        product2,\n        COUNT(*) AS cnt\n    FROM distinct_pairs\n    GROUP BY product1, product2\n)\nSELECT product1, product2\nFROM pair_counts\nORDER BY cnt DESC, product1 ASC, product2 ASC\nLIMIT 1",
+   "pass": true
+  },
+  {
+   "model": "qwen3.7-plus",
+   "qid": "q16",
+   "text": "SELECT CAST(MAX(julianday(order_date) - julianday(prev_date)) AS INTEGER)\nFROM (\n    SELECT \n        order_date,\n        LAG(order_date) OVER (ORDER BY order_date) AS prev_date\n    FROM (SELECT DISTINCT DATE(created_at) AS order_date FROM orders)\n)\nWHERE prev_date IS NOT NULL;",
+   "usage": {
+    "completion_tokens": 917,
+    "completion_tokens_details": {
+     "reasoning_tokens": 838,
+     "text_tokens": 917
+    },
+    "prompt_tokens": 199,
+    "prompt_tokens_details": {
+     "cached_tokens": 0,
+     "text_tokens": 199
+    },
+    "total_tokens": 1116
+   },
+   "ttft": 18.47172975540161,
+   "total_s": 19.43,
+   "used_temperature": true,
+   "sql": "SELECT CAST(MAX(julianday(order_date) - julianday(prev_date)) AS INTEGER)\nFROM (\n    SELECT \n        order_date,\n        LAG(order_date) OVER (ORDER BY order_date) AS prev_date\n    FROM (SELECT DISTINCT DATE(created_at) AS order_date FROM orders)\n)\nWHERE prev_date IS NOT NULL",
+   "pass": true
+  },
+  {
+   "model": "qwen3.7-plus",
+   "qid": "q17",
+   "text": "WITH ranked_orders AS (\n    SELECT id, customer_id,\n           ROW_NUMBER() OVER (PARTITION BY customer_id ORDER BY created_at ASC, id ASC) as rn\n    FROM orders\n    WHERE status = 'completed'\n),\nfirst_order_ids AS (\n    SELECT id FROM ranked_orders WHERE rn = 1\n),\nfirst_revenue AS (\n    SELECT COALESCE(SUM(oi.quantity * oi.unit_price), 0.0) as rev\n    FROM first_order_ids fo\n    JOIN order_items oi ON fo.id = oi.order_id\n),\ntotal_revenue AS (\n    SELECT COALESCE(SUM(oi.quantity * oi.unit_price), 0.0) as rev\n    FROM orders o\n    JOIN order_items oi ON o.id = oi.order_id\n    WHERE o.status = 'completed'\n)\nSELECT ROUND(CAST(fr.rev AS REAL) / tr.rev, 2)\nFROM first_revenue fr, total_revenue tr",
+   "usage": {
+    "completion_tokens": 1703,
+    "completion_tokens_details": {
+     "reasoning_tokens": 1491,
+     "text_tokens": 1703
+    },
+    "prompt_tokens": 211,
+    "prompt_tokens_details": {
+     "cached_tokens": 0,
+     "text_tokens": 211
+    },
+    "total_tokens": 1914
+   },
+   "ttft": 32.02093005180359,
+   "total_s": 36.24,
+   "used_temperature": true,
+   "sql": "WITH ranked_orders AS (\n    SELECT id, customer_id,\n           ROW_NUMBER() OVER (PARTITION BY customer_id ORDER BY created_at ASC, id ASC) as rn\n    FROM orders\n    WHERE status = 'completed'\n),\nfirst_order_ids AS (\n    SELECT id FROM ranked_orders WHERE rn = 1\n),\nfirst_revenue AS (\n    SELECT COALESCE(SUM(oi.quantity * oi.unit_price), 0.0) as rev\n    FROM first_order_ids fo\n    JOIN order_items oi ON fo.id = oi.order_id\n),\ntotal_revenue AS (\n    SELECT COALESCE(SUM(oi.quantity * oi.unit_price), 0.0) as rev\n    FROM orders o\n    JOIN order_items oi ON o.id = oi.order_id\n    WHERE o.status = 'completed'\n)\nSELECT ROUND(CAST(fr.rev AS REAL) / tr.rev, 2)\nFROM first_revenue fr, total_revenue tr",
+   "pass": true
+  },
+  {
+   "model": "qwen3.7-plus",
+   "qid": "q18",
+   "text": "SELECT COUNT(*)\nFROM (\n    SELECT o.id\n    FROM orders o\n    JOIN order_items oi ON o.id = oi.order_id\n    JOIN products p ON oi.product_id = p.id\n    WHERE o.status = 'completed'\n    GROUP BY o.id\n    HAVING COUNT(DISTINCT p.category) >= 3\n)",
+   "usage": {
+    "completion_tokens": 385,
+    "completion_tokens_details": {
+     "reasoning_tokens": 308,
+     "text_tokens": 385
+    },
+    "prompt_tokens": 184,
+    "prompt_tokens_details": {
+     "cached_tokens": 0,
+     "text_tokens": 184
+    },
+    "total_tokens": 569
+   },
+   "ttft": 8.616718053817749,
+   "total_s": 9.87,
+   "used_temperature": true,
+   "sql": "SELECT COUNT(*)\nFROM (\n    SELECT o.id\n    FROM orders o\n    JOIN order_items oi ON o.id = oi.order_id\n    JOIN products p ON oi.product_id = p.id\n    WHERE o.status = 'completed'\n    GROUP BY o.id\n    HAVING COUNT(DISTINCT p.category) >= 3\n)",
+   "pass": true
+  },
+  {
+   "model": "qwen3.7-plus",
+   "qid": "q19",
+   "text": "WITH monthly_revenue AS (\n    SELECT strftime('%Y-%m', o.created_at) AS month,\n           SUM(oi.quantity * oi.unit_price) AS revenue\n    FROM orders o\n    JOIN order_items oi ON o.id = oi.order_id\n    WHERE o.status = 'completed'\n      AND strftime('%Y', o.created_at) = '2025'\n    GROUP BY strftime('%Y-%m', o.created_at)\n),\ncumulative AS (\n    SELECT month,\n           SUM(revenue) OVER (ORDER BY month) AS cum_revenue\n    FROM monthly_revenue\n)\nSELECT month\nFROM cumulative\nWHERE cum_revenue > 200000\nORDER BY month\nLIMIT 1;",
+   "usage": {
+    "completion_tokens": 663,
+    "completion_tokens_details": {
+     "reasoning_tokens": 500,
+     "text_tokens": 663
+    },
+    "prompt_tokens": 211,
+    "prompt_tokens_details": {
+     "cached_tokens": 0,
+     "text_tokens": 211
+    },
+    "total_tokens": 874
+   },
+   "ttft": 12.239206790924072,
+   "total_s": 14.85,
+   "used_temperature": true,
+   "sql": "WITH monthly_revenue AS (\n    SELECT strftime('%Y-%m', o.created_at) AS month,\n           SUM(oi.quantity * oi.unit_price) AS revenue\n    FROM orders o\n    JOIN order_items oi ON o.id = oi.order_id\n    WHERE o.status = 'completed'\n      AND strftime('%Y', o.created_at) = '2025'\n    GROUP BY strftime('%Y-%m', o.created_at)\n),\ncumulative AS (\n    SELECT month,\n           SUM(revenue) OVER (ORDER BY month) AS cum_revenue\n    FROM monthly_revenue\n)\nSELECT month\nFROM cumulative\nWHERE cum_revenue > 200000\nORDER BY month\nLIMIT 1",
+   "pass": true
+  },
+  {
+   "model": "qwen3.7-plus",
+   "qid": "q20",
+   "text": "SELECT ROUND(AVG(distinct_categories), 2)\nFROM (\n    SELECT o.id AS order_id, COUNT(DISTINCT p.category) AS distinct_categories\n    FROM orders o\n    JOIN order_items oi ON o.id = oi.order_id\n    JOIN products p ON oi.product_id = p.id\n    WHERE o.status = 'completed'\n    GROUP BY o.id\n)",
+   "usage": {
+    "completion_tokens": 405,
+    "completion_tokens_details": {
+     "reasoning_tokens": 320,
+     "text_tokens": 405
+    },
+    "prompt_tokens": 189,
+    "prompt_tokens_details": {
+     "cached_tokens": 0,
+     "text_tokens": 189
+    },
+    "total_tokens": 594
+   },
+   "ttft": 10.339709997177124,
+   "total_s": 12.41,
+   "used_temperature": true,
+   "sql": "SELECT ROUND(AVG(distinct_categories), 2)\nFROM (\n    SELECT o.id AS order_id, COUNT(DISTINCT p.category) AS distinct_categories\n    FROM orders o\n    JOIN order_items oi ON o.id = oi.order_id\n    JOIN products p ON oi.product_id = p.id\n    WHERE o.status = 'completed'\n    GROUP BY o.id\n)",
+   "pass": true
+  },
+  {
+   "model": "glm-5.2",
+   "qid": "q11",
+   "text": "WITH order_values AS (\n    SELECT COALESCE(SUM(oi.quantity * oi.unit_price), 0) AS order_value\n    FROM orders o\n    LEFT JOIN order_items oi ON o.id = oi.order_id\n    WHERE o.status = 'completed'\n    GROUP BY o.id\n),\nranked AS (\n    SELECT order_value,\n           ROW_NUMBER() OVER (ORDER BY order_value) AS rn,\n           COUNT(*) OVER () AS cnt\n    FROM order_values\n)\nSELECT ROUND(AVG(order_value), 2) AS median\nFROM ranked\nWHERE rn IN ((cnt+1)/2, (cnt+2)/2);",
+   "usage": null,
+   "ttft": 103.1068000793457,
+   "total_s": 104.62,
+   "used_temperature": true,
+   "sql": "WITH order_values AS (\n    SELECT COALESCE(SUM(oi.quantity * oi.unit_price), 0) AS order_value\n    FROM orders o\n    LEFT JOIN order_items oi ON o.id = oi.order_id\n    WHERE o.status = 'completed'\n    GROUP BY o.id\n),\nranked AS (\n    SELECT order_value,\n           ROW_NUMBER() OVER (ORDER BY order_value) AS rn,\n           COUNT(*) OVER () AS cnt\n    FROM order_values\n)\nSELECT ROUND(AVG(order_value), 2) AS median\nFROM ranked\nWHERE rn IN ((cnt+1)/2, (cnt+2)/2)",
+   "pass": true
+  },
+  {
+   "model": "glm-5.2",
+   "qid": "q12",
+   "text": "WITH customer_spend AS (\n    SELECT\n        c.id,\n        c.country,\n        c.name,\n        COALESCE(SUM(oi.quantity * oi.unit_price), 0) AS total_spend\n    FROM customers c\n    JOIN orders o ON o.customer_id = c.id\n        AND o.status = 'completed'\n    LEFT JOIN order_items oi ON oi.order_id = o.id\n    GROUP BY c.id, c.country, c.name\n),\nranked AS (\n    SELECT\n        country,\n        name,\n        ROW_NUMBER() OVER (\n            PARTITION BY country\n            ORDER BY total_spend DESC, name ASC\n        ) AS rn\n    FROM customer_spend\n)\nSELECT country, name\nFROM ranked\nWHERE rn = 1\nORDER BY country;",
+   "usage": null,
+   "ttft": 248.40589475631714,
+   "total_s": 249.83,
+   "used_temperature": true,
+   "sql": "WITH customer_spend AS (\n    SELECT\n        c.id,\n        c.country,\n        c.name,\n        COALESCE(SUM(oi.quantity * oi.unit_price), 0) AS total_spend\n    FROM customers c\n    JOIN orders o ON o.customer_id = c.id\n        AND o.status = 'completed'\n    LEFT JOIN order_items oi ON oi.order_id = o.id\n    GROUP BY c.id, c.country, c.name\n),\nranked AS (\n    SELECT\n        country,\n        name,\n        ROW_NUMBER() OVER (\n            PARTITION BY country\n            ORDER BY total_spend DESC, name ASC\n        ) AS rn\n    FROM customer_spend\n)\nSELECT country, name\nFROM ranked\nWHERE rn = 1\nORDER BY country",
+   "pass": true
+  },
+  {
+   "model": "glm-5.2",
+   "qid": "q13",
+   "text": "WITH RECURSIVE months(m) AS (\n  SELECT '2025-01'\n  UNION ALL\n  SELECT strftime('%Y-%m', date(m || '-01', '+1 month'))\n  FROM months\n  WHERE m < '2025-12'\n),\nmonthly AS (\n  SELECT strftime('%Y-%m', o.created_at) AS month,\n         SUM(oi.quantity * oi.unit_price) AS revenue\n  FROM orders o\n  JOIN order_items oi ON oi.order_id = o.id\n  WHERE o.status = 'completed'\n    AND strftime('%Y', o.created_at) = '2025'\n  GROUP BY month\n),\ncombined AS (\n  SELECT months.m AS month, COALESCE(monthly.revenue, 0) AS revenue\n  FROM months LEFT JOIN monthly ON monthly.month = months.m\n),\nranked AS (\n  SELECT month, revenue, LAG(revenue) OVER (ORDER BY month) AS prev_revenue\n  FROM combined\n)\nSELECT month\nFROM ranked\nWHERE month >= '2025-02'\nORDER BY (revenue - prev_revenue) DESC\nLIMIT 1;",
+   "usage": null,
+   "ttft": 27.606343030929565,
+   "total_s": 29.64,
+   "used_temperature": true,
+   "sql": "WITH RECURSIVE months(m) AS (\n  SELECT '2025-01'\n  UNION ALL\n  SELECT strftime('%Y-%m', date(m || '-01', '+1 month'))\n  FROM months\n  WHERE m < '2025-12'\n),\nmonthly AS (\n  SELECT strftime('%Y-%m', o.created_at) AS month,\n         SUM(oi.quantity * oi.unit_price) AS revenue\n  FROM orders o\n  JOIN order_items oi ON oi.order_id = o.id\n  WHERE o.status = 'completed'\n    AND strftime('%Y', o.created_at) = '2025'\n  GROUP BY month\n),\ncombined AS (\n  SELECT months.m AS month, COALESCE(monthly.revenue, 0) AS revenue\n  FROM months LEFT JOIN monthly ON monthly.month = months.m\n),\nranked AS (\n  SELECT month, revenue, LAG(revenue) OVER (ORDER BY month) AS prev_revenue\n  FROM combined\n)\nSELECT month\nFROM ranked\nWHERE month >= '2025-02'\nORDER BY (revenue - prev_revenue) DESC\nLIMIT 1",
+   "pass": true
+  },
+  {
+   "model": "glm-5.2",
+   "qid": "q14",
+   "text": "SELECT COUNT(*) FROM customers c WHERE EXISTS (SELECT 1 FROM orders o WHERE o.customer_id = c.id) AND NOT EXISTS (SELECT 1 FROM orders o WHERE o.customer_id = c.id AND o.status != 'completed');",
+   "usage": null,
+   "ttft": 42.495338916778564,
+   "total_s": 43.42,
+   "used_temperature": true,
+   "sql": "SELECT COUNT(*) FROM customers c WHERE EXISTS (SELECT 1 FROM orders o WHERE o.customer_id = c.id) AND NOT EXISTS (SELECT 1 FROM orders o WHERE o.customer_id = c.id AND o.status != 'completed')",
+   "pass": true
+  },
+  {
+   "model": "glm-5.2",
+   "qid": "q15",
+   "text": "WITH distinct_products AS (\n  SELECT DISTINCT order_id, product_id FROM order_items\n),\npairs AS (\n  SELECT \n    a.product_id AS p1,\n    b.product_id AS p2\n  FROM distinct_products a\n  JOIN distinct_products b \n    ON a.order_id = b.order_id AND a.product_id < b.product_id\n),\npair_counts AS (\n  SELECT p1, p2, COUNT(*) AS cnt\n  FROM pairs\n  GROUP BY p1, p2\n)\nSELECT \n  CASE WHEN pa.name < pb.name THEN pa.name ELSE pb.name END AS name1,\n  CASE WHEN pa.name < pb.name THEN pb.name ELSE pa.name END AS name2\nFROM pair_counts pc\nJOIN products pa ON pa.id = pc.p1\nJOIN products pb ON pb.id = pc.p2\nORDER BY cnt DESC, name1 ASC, name2 ASC\nLIMIT 1;",
+   "usage": null,
+   "ttft": 9.738884210586548,
+   "total_s": 10.76,
+   "used_temperature": true,
+   "sql": "WITH distinct_products AS (\n  SELECT DISTINCT order_id, product_id FROM order_items\n),\npairs AS (\n  SELECT \n    a.product_id AS p1,\n    b.product_id AS p2\n  FROM distinct_products a\n  JOIN distinct_products b \n    ON a.order_id = b.order_id AND a.product_id < b.product_id\n),\npair_counts AS (\n  SELECT p1, p2, COUNT(*) AS cnt\n  FROM pairs\n  GROUP BY p1, p2\n)\nSELECT \n  CASE WHEN pa.name < pb.name THEN pa.name ELSE pb.name END AS name1,\n  CASE WHEN pa.name < pb.name THEN pb.name ELSE pa.name END AS name2\nFROM pair_counts pc\nJOIN products pa ON pa.id = pc.p1\nJOIN products pb ON pb.id = pc.p2\nORDER BY cnt DESC, name1 ASC, name2 ASC\nLIMIT 1",
+   "pass": true
+  },
+  {
+   "model": "glm-5.2",
+   "qid": "q16",
+   "text": "```sql\nWITH DistinctDates AS (\n  SELECT DISTINCT DATE(created_at) AS order_date FROM orders\n)\nSELECT COALESCE(MAX(CAST(JULIANDAY(d1.order_date) - JULIANDAY(d2.order_date) AS INTEGER)), 0)\nFROM DistinctDates d1\nJOIN DistinctDates d2 ON d2.order_date = (SELECT MAX(order_date) FROM DistinctDates d3 WHERE d3.order_date < d1.order_date)\n```",
+   "usage": null,
+   "ttft": 165.51079106330872,
+   "total_s": 166.74,
+   "used_temperature": true,
+   "sql": "WITH DistinctDates AS (\n  SELECT DISTINCT DATE(created_at) AS order_date FROM orders\n)\nSELECT COALESCE(MAX(CAST(JULIANDAY(d1.order_date) - JULIANDAY(d2.order_date) AS INTEGER)), 0)\nFROM DistinctDates d1\nJOIN DistinctDates d2 ON d2.order_date = (SELECT MAX(order_date) FROM DistinctDates d3 WHERE d3.order_date < d1.order_date)",
+   "pass": true
+  },
+  {
+   "model": "glm-5.2",
+   "qid": "q17",
+   "text": "WITH completed_orders AS (\n    SELECT\n        o.id AS order_id,\n        o.customer_id,\n        o.created_at,\n        COALESCE(SUM(oi.quantity * oi.unit_price), 0) AS revenue\n    FROM orders o\n    LEFT JOIN order_items oi ON oi.order_id = o.id\n    WHERE o.status = 'completed'\n    GROUP BY o.id, o.customer_id, o.created_at\n)\nSELECT\n    ROUND(\n        SUM(CASE WHEN rn = 1 THEN revenue ELSE 0 END) /\n        NULLIF(SUM(revenue), 0),\n        2\n    ) AS fraction\nFROM (\n    SELECT\n        revenue,\n        ROW_NUMBER() OVER (PARTITION BY customer_id ORDER BY created_at, order_id) AS rn\n    FROM completed_orders\n);",
+   "usage": null,
+   "ttft": 87.08512878417969,
+   "total_s": 90.3,
+   "used_temperature": true,
+   "sql": "WITH completed_orders AS (\n    SELECT\n        o.id AS order_id,\n        o.customer_id,\n        o.created_at,\n        COALESCE(SUM(oi.quantity * oi.unit_price), 0) AS revenue\n    FROM orders o\n    LEFT JOIN order_items oi ON oi.order_id = o.id\n    WHERE o.status = 'completed'\n    GROUP BY o.id, o.customer_id, o.created_at\n)\nSELECT\n    ROUND(\n        SUM(CASE WHEN rn = 1 THEN revenue ELSE 0 END) /\n        NULLIF(SUM(revenue), 0),\n        2\n    ) AS fraction\nFROM (\n    SELECT\n        revenue,\n        ROW_NUMBER() OVER (PARTITION BY customer_id ORDER BY created_at, order_id) AS rn\n    FROM completed_orders\n)",
+   "pass": true
+  },
+  {
+   "model": "glm-5.2",
+   "qid": "q18",
+   "text": "SELECT COUNT(*) FROM (SELECT o.id FROM orders o JOIN order_items oi ON o.id = oi.order_id JOIN products p ON oi.product_id = p.id WHERE lower(o.status) = 'completed' GROUP BY o.id HAVING COUNT(DISTINCT p.category) >= 3);",
+   "usage": null,
+   "ttft": 12.512022972106934,
+   "total_s": 13.3,
+   "used_temperature": true,
+   "sql": "SELECT COUNT(*) FROM (SELECT o.id FROM orders o JOIN order_items oi ON o.id = oi.order_id JOIN products p ON oi.product_id = p.id WHERE lower(o.status) = 'completed' GROUP BY o.id HAVING COUNT(DISTINCT p.category) >= 3)",
+   "pass": true
+  },
+  {
+   "model": "glm-5.2",
+   "qid": "q19",
+   "text": "WITH monthly_revenue AS (\n  SELECT\n    strftime('%Y-%m', o.created_at) AS month,\n    SUM(oi.quantity * oi.unit_price) AS revenue\n  FROM orders o\n  JOIN order_items oi ON oi.order_id = o.id\n  WHERE o.status = 'completed'\n    AND strftime('%Y', o.created_at) = '2025'\n  GROUP BY month\n),\ncumulative AS (\n  SELECT month, revenue, SUM(revenue) OVER (ORDER BY month) AS cum_revenue\n  FROM monthly_revenue\n)\nSELECT month\nFROM cumulative\nWHERE cum_revenue > 200000\nORDER BY month\nLIMIT 1;",
+   "usage": null,
+   "ttft": 38.639986991882324,
+   "total_s": 39.94,
+   "used_temperature": true,
+   "sql": "WITH monthly_revenue AS (\n  SELECT\n    strftime('%Y-%m', o.created_at) AS month,\n    SUM(oi.quantity * oi.unit_price) AS revenue\n  FROM orders o\n  JOIN order_items oi ON oi.order_id = o.id\n  WHERE o.status = 'completed'\n    AND strftime('%Y', o.created_at) = '2025'\n  GROUP BY month\n),\ncumulative AS (\n  SELECT month, revenue, SUM(revenue) OVER (ORDER BY month) AS cum_revenue\n  FROM monthly_revenue\n)\nSELECT month\nFROM cumulative\nWHERE cum_revenue > 200000\nORDER BY month\nLIMIT 1",
+   "pass": true
+  },
+  {
+   "model": "glm-5.2",
+   "qid": "q20",
+   "text": "SELECT ROUND(AVG(c), 2)\nFROM (\n  SELECT COUNT(DISTINCT p.category) AS c\n  FROM orders o\n  JOIN order_items oi ON oi.order_id = o.id\n  JOIN products p ON p.id = oi.product_id\n  WHERE o.status = 'completed'\n  GROUP BY o.id\n)",
+   "usage": null,
+   "ttft": 44.91604399681091,
+   "total_s": 45.79,
+   "used_temperature": true,
+   "sql": "SELECT ROUND(AVG(c), 2)\nFROM (\n  SELECT COUNT(DISTINCT p.category) AS c\n  FROM orders o\n  JOIN order_items oi ON oi.order_id = o.id\n  JOIN products p ON p.id = oi.product_id\n  WHERE o.status = 'completed'\n  GROUP BY o.id\n)",
+   "pass": true
+  },
+  {
+   "model": "deepseek-v4-flash",
+   "qid": "q11",
+   "text": "WITH order_values AS (\n  SELECT o.id, SUM(oi.quantity * oi.unit_price) AS value\n  FROM orders o\n  JOIN order_items oi ON o.id = oi.order_id\n  WHERE o.status = 'completed'\n  GROUP BY o.id\n),\nordered AS (\n  SELECT value, ROW_NUMBER() OVER (ORDER BY value) AS rn\n  FROM order_values\n),\ncnt AS (\n  SELECT COUNT(*) AS c FROM order_values\n)\nSELECT ROUND(AVG(value), 2) AS median\nFROM ordered, cnt\nWHERE rn BETWEEN (c+1)/2 AND (c+2)/2;",
+   "usage": {
+    "completion_tokens": 1765,
+    "completion_tokens_details": {
+     "reasoning_tokens": 1625
+    },
+    "prompt_tokens": 209,
+    "prompt_tokens_details": {
+     "cached_tokens": 0
+    },
+    "total_tokens": 1974
+   },
+   "ttft": 15.126412868499756,
+   "total_s": 15.77,
+   "used_temperature": true,
+   "sql": "WITH order_values AS (\n  SELECT o.id, SUM(oi.quantity * oi.unit_price) AS value\n  FROM orders o\n  JOIN order_items oi ON o.id = oi.order_id\n  WHERE o.status = 'completed'\n  GROUP BY o.id\n),\nordered AS (\n  SELECT value, ROW_NUMBER() OVER (ORDER BY value) AS rn\n  FROM order_values\n),\ncnt AS (\n  SELECT COUNT(*) AS c FROM order_values\n)\nSELECT ROUND(AVG(value), 2) AS median\nFROM ordered, cnt\nWHERE rn BETWEEN (c+1)/2 AND (c+2)/2",
+   "pass": true
+  },
+  {
+   "model": "deepseek-v4-flash",
+   "qid": "q12",
+   "text": "SELECT country, name\nFROM (\n    SELECT c.country, c.name,\n           SUM(oi.quantity * oi.unit_price) AS total_spend,\n           ROW_NUMBER() OVER (PARTITION BY c.country ORDER BY SUM(oi.quantity * oi.unit_price) DESC, c.name ASC) AS rn\n    FROM customers c\n    JOIN orders o ON c.id = o.customer_id\n    JOIN order_items oi ON o.id = oi.order_id\n    WHERE o.status = 'completed'\n    GROUP BY c.id, c.name, c.country\n) ranked\nWHERE rn = 1",
+   "usage": {
+    "completion_tokens": 808,
+    "completion_tokens_details": {
+     "reasoning_tokens": 671
+    },
+    "prompt_tokens": 195,
+    "prompt_tokens_details": {
+     "cached_tokens": 0
+    },
+    "total_tokens": 1003
+   },
+   "ttft": 7.961475849151611,
+   "total_s": 9.06,
+   "used_temperature": true,
+   "sql": "SELECT country, name\nFROM (\n    SELECT c.country, c.name,\n           SUM(oi.quantity * oi.unit_price) AS total_spend,\n           ROW_NUMBER() OVER (PARTITION BY c.country ORDER BY SUM(oi.quantity * oi.unit_price) DESC, c.name ASC) AS rn\n    FROM customers c\n    JOIN orders o ON c.id = o.customer_id\n    JOIN order_items oi ON o.id = oi.order_id\n    WHERE o.status = 'completed'\n    GROUP BY c.id, c.name, c.country\n) ranked\nWHERE rn = 1",
+   "pass": true
+  },
+  {
+   "model": "deepseek-v4-flash",
+   "qid": "q13",
+   "text": "WITH monthly_revenue AS (\n  SELECT \n    strftime('%Y-%m', o.created_at) AS month,\n    COALESCE(SUM(oi.quantity * oi.unit_price), 0) AS revenue\n  FROM orders o\n  JOIN order_items oi ON o.id = oi.order_id\n  WHERE o.status = 'completed'\n    AND o.created_at >= '2025-01-01' AND o.created_at < '2026-01-01'\n  GROUP BY month\n),\nmonthly_with_prev AS (\n  SELECT \n    month,\n    revenue,\n    LAG(revenue) OVER (ORDER BY month) AS prev_revenue\n  FROM monthly_revenue\n)\nSELECT month\nFROM monthly_with_prev\nWHERE month >= '2025-02' AND month <= '2025-12'\n  AND prev_revenue IS NOT NULL\nORDER BY (revenue - prev_revenue) DESC\nLIMIT 1;",
+   "usage": {
+    "completion_tokens": 733,
+    "completion_tokens_details": {
+     "reasoning_tokens": 530
+    },
+    "prompt_tokens": 199,
+    "prompt_tokens_details": {
+     "cached_tokens": 0
+    },
+    "total_tokens": 932
+   },
+   "ttft": 7.634873867034912,
+   "total_s": 10.38,
+   "used_temperature": true,
+   "sql": "WITH monthly_revenue AS (\n  SELECT \n    strftime('%Y-%m', o.created_at) AS month,\n    COALESCE(SUM(oi.quantity * oi.unit_price), 0) AS revenue\n  FROM orders o\n  JOIN order_items oi ON o.id = oi.order_id\n  WHERE o.status = 'completed'\n    AND o.created_at >= '2025-01-01' AND o.created_at < '2026-01-01'\n  GROUP BY month\n),\nmonthly_with_prev AS (\n  SELECT \n    month,\n    revenue,\n    LAG(revenue) OVER (ORDER BY month) AS prev_revenue\n  FROM monthly_revenue\n)\nSELECT month\nFROM monthly_with_prev\nWHERE month >= '2025-02' AND month <= '2025-12'\n  AND prev_revenue IS NOT NULL\nORDER BY (revenue - prev_revenue) DESC\nLIMIT 1",
+   "pass": true
+  },
+  {
+   "model": "deepseek-v4-flash",
+   "qid": "q14",
+   "text": "SELECT COUNT(DISTINCT customer_id) FROM orders WHERE customer_id NOT IN (SELECT customer_id FROM orders WHERE status != 'completed');",
+   "usage": {
+    "completion_tokens": 442,
+    "completion_tokens_details": {
+     "reasoning_tokens": 413
+    },
+    "prompt_tokens": 182,
+    "prompt_tokens_details": {
+     "cached_tokens": 0
+    },
+    "total_tokens": 624
+   },
+   "ttft": 6.889354944229126,
+   "total_s": 7.13,
+   "used_temperature": true,
+   "sql": "SELECT COUNT(DISTINCT customer_id) FROM orders WHERE customer_id NOT IN (SELECT customer_id FROM orders WHERE status != 'completed')",
+   "pass": true
+  },
+  {
+   "model": "deepseek-v4-flash",
+   "qid": "q15",
+   "text": "WITH distinct_products AS (\n  SELECT DISTINCT order_id, product_id FROM order_items\n)\nSELECT p1.name AS product1, p2.name AS product2\nFROM distinct_products t1\nJOIN distinct_products t2 ON t1.order_id = t2.order_id AND t1.product_id != t2.product_id\nJOIN products p1 ON t1.product_id = p1.id\nJOIN products p2 ON t2.product_id = p2.id\nWHERE p1.name < p2.name\nGROUP BY p1.name, p2.name\nORDER BY COUNT(*) DESC, p1.name ASC, p2.name ASC\nLIMIT 1",
+   "usage": {
+    "completion_tokens": 1314,
+    "completion_tokens_details": {
+     "reasoning_tokens": 1173
+    },
+    "prompt_tokens": 208,
+    "prompt_tokens_details": {
+     "cached_tokens": 0
+    },
+    "total_tokens": 1522
+   },
+   "ttft": 16.531841039657593,
+   "total_s": 17.87,
+   "used_temperature": true,
+   "sql": "WITH distinct_products AS (\n  SELECT DISTINCT order_id, product_id FROM order_items\n)\nSELECT p1.name AS product1, p2.name AS product2\nFROM distinct_products t1\nJOIN distinct_products t2 ON t1.order_id = t2.order_id AND t1.product_id != t2.product_id\nJOIN products p1 ON t1.product_id = p1.id\nJOIN products p2 ON t2.product_id = p2.id\nWHERE p1.name < p2.name\nGROUP BY p1.name, p2.name\nORDER BY COUNT(*) DESC, p1.name ASC, p2.name ASC\nLIMIT 1",
+   "pass": true
+  },
+  {
+   "model": "deepseek-v4-flash",
+   "qid": "q16",
+   "text": "SELECT COALESCE(MAX(julianday(d) - julianday(prev_d)), 0) AS max_gap\nFROM (\n  SELECT d, LAG(d) OVER (ORDER BY d) AS prev_d\n  FROM (SELECT DISTINCT date(created_at) AS d FROM orders)\n) WHERE prev_d IS NOT NULL;",
+   "usage": {
+    "completion_tokens": 656,
+    "completion_tokens_details": {
+     "reasoning_tokens": 582
+    },
+    "prompt_tokens": 190,
+    "prompt_tokens_details": {
+     "cached_tokens": 0
+    },
+    "total_tokens": 846
+   },
+   "ttft": 8.450661182403564,
+   "total_s": 9.23,
+   "used_temperature": true,
+   "sql": "SELECT COALESCE(MAX(julianday(d) - julianday(prev_d)), 0) AS max_gap\nFROM (\n  SELECT d, LAG(d) OVER (ORDER BY d) AS prev_d\n  FROM (SELECT DISTINCT date(created_at) AS d FROM orders)\n) WHERE prev_d IS NOT NULL",
+   "pass": true
+  },
+  {
+   "model": "deepseek-v4-flash",
+   "qid": "q17",
+   "text": "WITH completed_order_revenue AS (\n    SELECT o.id AS order_id, o.customer_id, o.created_at,\n           SUM(oi.quantity * oi.unit_price) AS revenue\n    FROM orders o\n    JOIN order_items oi ON o.id = oi.order_id\n    WHERE o.status = 'completed'\n    GROUP BY o.id, o.customer_id, o.created_at\n),\nranked_orders AS (\n    SELECT order_id, customer_id, revenue,\n           ROW_NUMBER() OVER (PARTITION BY customer_id ORDER BY created_at ASC, order_id ASC) AS rn\n    FROM completed_order_revenue\n),\nfirst_orders AS (\n    SELECT revenue FROM ranked_orders WHERE rn = 1\n)\nSELECT ROUND(SUM(revenue) / (SELECT SUM(revenue) FROM completed_order_revenue), 2) AS fraction\nFROM first_orders;",
+   "usage": {
+    "completion_tokens": 1095,
+    "completion_tokens_details": {
+     "reasoning_tokens": 906
+    },
+    "prompt_tokens": 202,
+    "prompt_tokens_details": {
+     "cached_tokens": 0
+    },
+    "total_tokens": 1297
+   },
+   "ttft": 14.103194952011108,
+   "total_s": 16.16,
+   "used_temperature": true,
+   "sql": "WITH completed_order_revenue AS (\n    SELECT o.id AS order_id, o.customer_id, o.created_at,\n           SUM(oi.quantity * oi.unit_price) AS revenue\n    FROM orders o\n    JOIN order_items oi ON o.id = oi.order_id\n    WHERE o.status = 'completed'\n    GROUP BY o.id, o.customer_id, o.created_at\n),\nranked_orders AS (\n    SELECT order_id, customer_id, revenue,\n           ROW_NUMBER() OVER (PARTITION BY customer_id ORDER BY created_at ASC, order_id ASC) AS rn\n    FROM completed_order_revenue\n),\nfirst_orders AS (\n    SELECT revenue FROM ranked_orders WHERE rn = 1\n)\nSELECT ROUND(SUM(revenue) / (SELECT SUM(revenue) FROM completed_order_revenue), 2) AS fraction\nFROM first_orders",
+   "pass": true
+  },
+  {
+   "model": "deepseek-v4-flash",
+   "qid": "q18",
+   "text": "SELECT COUNT(*) FROM (SELECT orders.id FROM orders JOIN order_items ON orders.id = order_items.order_id JOIN products ON order_items.product_id = products.id WHERE orders.status = 'completed' GROUP BY orders.id HAVING COUNT(DISTINCT products.category) >= 3) AS t;",
+   "usage": {
+    "completion_tokens": 478,
+    "completion_tokens_details": {
+     "reasoning_tokens": 417
+    },
+    "prompt_tokens": 175,
+    "prompt_tokens_details": {
+     "cached_tokens": 0
+    },
+    "total_tokens": 653
+   },
+   "ttft": 6.822597026824951,
+   "total_s": 7.23,
+   "used_temperature": true,
+   "sql": "SELECT COUNT(*) FROM (SELECT orders.id FROM orders JOIN order_items ON orders.id = order_items.order_id JOIN products ON order_items.product_id = products.id WHERE orders.status = 'completed' GROUP BY orders.id HAVING COUNT(DISTINCT products.category) >= 3) AS t",
+   "pass": true
+  },
+  {
+   "model": "deepseek-v4-flash",
+   "qid": "q19",
+   "text": "WITH monthly_revenue AS (\n    SELECT strftime('%Y-%m', o.created_at) AS month,\n           SUM(oi.quantity * oi.unit_price) AS revenue\n    FROM orders o\n    JOIN order_items oi ON o.id = oi.order_id\n    WHERE o.status = 'completed'\n      AND strftime('%Y', o.created_at) = '2025'\n    GROUP BY month\n)\nSELECT month FROM (\n    SELECT month, SUM(revenue) OVER (ORDER BY month) AS cum_rev\n    FROM monthly_revenue\n) WHERE cum_rev > 200000\nORDER BY month LIMIT 1",
+   "usage": {
+    "completion_tokens": 1149,
+    "completion_tokens_details": {
+     "reasoning_tokens": 1013
+    },
+    "prompt_tokens": 198,
+    "prompt_tokens_details": {
+     "cached_tokens": 0
+    },
+    "total_tokens": 1347
+   },
+   "ttft": 16.57364296913147,
+   "total_s": 18.07,
+   "used_temperature": true,
+   "sql": "WITH monthly_revenue AS (\n    SELECT strftime('%Y-%m', o.created_at) AS month,\n           SUM(oi.quantity * oi.unit_price) AS revenue\n    FROM orders o\n    JOIN order_items oi ON o.id = oi.order_id\n    WHERE o.status = 'completed'\n      AND strftime('%Y', o.created_at) = '2025'\n    GROUP BY month\n)\nSELECT month FROM (\n    SELECT month, SUM(revenue) OVER (ORDER BY month) AS cum_rev\n    FROM monthly_revenue\n) WHERE cum_rev > 200000\nORDER BY month LIMIT 1",
+   "pass": true
+  },
+  {
+   "model": "deepseek-v4-flash",
+   "qid": "q20",
+   "text": "SELECT ROUND(AVG(cat_count), 2) FROM (SELECT o.id, COUNT(DISTINCT p.category) AS cat_count FROM orders o JOIN order_items oi ON o.id = oi.order_id JOIN products p ON oi.product_id = p.id WHERE o.status = 'completed' GROUP BY o.id) AS sub;",
+   "usage": {
+    "completion_tokens": 323,
+    "completion_tokens_details": {
+     "reasoning_tokens": 251
+    },
+    "prompt_tokens": 180,
+    "prompt_tokens_details": {
+     "cached_tokens": 0
+    },
+    "total_tokens": 503
+   },
+   "ttft": 4.249766111373901,
+   "total_s": 4.83,
+   "used_temperature": true,
+   "sql": "SELECT ROUND(AVG(cat_count), 2) FROM (SELECT o.id, COUNT(DISTINCT p.category) AS cat_count FROM orders o JOIN order_items oi ON o.id = oi.order_id JOIN products p ON oi.product_id = p.id WHERE o.status = 'completed' GROUP BY o.id) AS sub",
+   "pass": true
+  },
+  {
+   "model": "grok-4.1-fast-reasoning",
+   "qid": "q11",
+   "text": "```sql\nWITH order_totals AS (\n  SELECT SUM(oi.quantity * oi.unit_price) AS value\n  FROM orders o\n  JOIN order_items oi ON o.id = oi.order_id\n  WHERE o.status = 'completed'\n  GROUP BY o.id\n),\nsorted_values AS (\n  SELECT value,\n         ROW_NUMBER() OVER (ORDER BY value) AS rn,\n         COUNT(*) OVER () AS cnt\n  FROM order_totals\n)\nSELECT ROUND(AVG(value), 2)\nFROM sorted_values\nWHERE rn = ((cnt + 1) / 2) OR rn = ((cnt + 2) / 2);\n```",
+   "usage": {
+    "completion_tokens": 132,
+    "completion_tokens_details": {
+     "accepted_prediction_tokens": 0,
+     "audio_tokens": 0,
+     "reasoning_tokens": 2208,
+     "rejected_prediction_tokens": 0
+    },
+    "cost_in_usd_ticks": 0,
+    "num_sources_used": 0,
+    "prompt_tokens": 202,
+    "prompt_tokens_details": {
+     "audio_tokens": 0,
+     "cached_tokens": 300,
+     "image_tokens": 0,
+     "text_tokens": 202
+    },
+    "total_tokens": 2542
+   },
+   "ttft": 31.005944967269897,
+   "total_s": 32.22,
+   "used_temperature": true,
+   "sql": "WITH order_totals AS (\n  SELECT SUM(oi.quantity * oi.unit_price) AS value\n  FROM orders o\n  JOIN order_items oi ON o.id = oi.order_id\n  WHERE o.status = 'completed'\n  GROUP BY o.id\n),\nsorted_values AS (\n  SELECT value,\n         ROW_NUMBER() OVER (ORDER BY value) AS rn,\n         COUNT(*) OVER () AS cnt\n  FROM order_totals\n)\nSELECT ROUND(AVG(value), 2)\nFROM sorted_values\nWHERE rn = ((cnt + 1) / 2) OR rn = ((cnt + 2) / 2)",
+   "pass": true
+  },
+  {
+   "model": "grok-4.1-fast-reasoning",
+   "qid": "q12",
+   "text": "```sql\nWITH customer_spend AS (\n  SELECT \n    c.country,\n    c.name,\n    SUM(oi.quantity * oi.unit_price) AS total_spend\n  FROM customers c\n  JOIN orders o ON o.customer_id = c.id AND o.status = 'completed'\n  JOIN order_items oi ON oi.order_id = o.id\n  GROUP BY c.id, c.country, c.name\n)\nSELECT country, name\nFROM (\n  SELECT country, name,\n    ROW_NUMBER() OVER (PARTITION BY country ORDER BY total_spend DESC, name ASC) AS rn\n  FROM customer_spend\n) ranked\nWHERE rn = 1;\n```",
+   "usage": {
+    "completion_tokens": 136,
+    "completion_tokens_details": {
+     "accepted_prediction_tokens": 0,
+     "audio_tokens": 0,
+     "reasoning_tokens": 3859,
+     "rejected_prediction_tokens": 0
+    },
+    "cost_in_usd_ticks": 0,
+    "num_sources_used": 0,
+    "prompt_tokens": 187,
+    "prompt_tokens_details": {
+     "audio_tokens": 0,
+     "cached_tokens": 300,
+     "image_tokens": 0,
+     "text_tokens": 187
+    },
+    "total_tokens": 4182
+   },
+   "ttft": 44.41661787033081,
+   "total_s": 46.36,
+   "used_temperature": true,
+   "sql": "WITH customer_spend AS (\n  SELECT \n    c.country,\n    c.name,\n    SUM(oi.quantity * oi.unit_price) AS total_spend\n  FROM customers c\n  JOIN orders o ON o.customer_id = c.id AND o.status = 'completed'\n  JOIN order_items oi ON oi.order_id = o.id\n  GROUP BY c.id, c.country, c.name\n)\nSELECT country, name\nFROM (\n  SELECT country, name,\n    ROW_NUMBER() OVER (PARTITION BY country ORDER BY total_spend DESC, name ASC) AS rn\n  FROM customer_spend\n) ranked\nWHERE rn = 1",
+   "pass": true
+  },
+  {
+   "model": "grok-4.1-fast-reasoning",
+   "qid": "q13",
+   "text": "```sql\nWITH RECURSIVE months(month) AS (\n  SELECT '2025-02'\n  UNION ALL\n  SELECT printf('%s-%02d', strftime('%Y', date(month || '-01', '+1 month')), CAST(strftime('%m', date(month || '-01', '+1 month')) AS INT))\n  FROM months\n  WHERE month < '2025-12'\n),\nmonthly_rev AS (\n  SELECT \n    m.month,\n    COALESCE(SUM(oi.quantity * oi.unit_price), 0) AS revenue\n  FROM months m\n  LEFT JOIN orders o ON o.status = 'completed' AND strftime('%Y-%m', o.created_at) = m.month\n  LEFT JOIN order_items oi ON oi.order_id = o.id\n  GROUP BY m.month\n),\ndeltas AS (\n  SELECT \n    month,\n    revenue - LAG(revenue) OVER (ORDER BY month) AS delta\n  FROM monthly_rev\n)\nSELECT month FROM deltas \nWHERE delta IS NOT NULL \nORDER BY delta DESC \nLIMIT 1;\n```",
+   "usage": {
+    "completion_tokens": 220,
+    "completion_tokens_details": {
+     "accepted_prediction_tokens": 0,
+     "audio_tokens": 0,
+     "reasoning_tokens": 2411,
+     "rejected_prediction_tokens": 0
+    },
+    "cost_in_usd_ticks": 0,
+    "num_sources_used": 0,
+    "prompt_tokens": 190,
+    "prompt_tokens_details": {
+     "audio_tokens": 0,
+     "cached_tokens": 300,
+     "image_tokens": 0,
+     "text_tokens": 190
+    },
+    "total_tokens": 2821
+   },
+   "ttft": 26.900856018066406,
+   "total_s": 29.11,
+   "used_temperature": true,
+   "sql": "WITH RECURSIVE months(month) AS (\n  SELECT '2025-02'\n  UNION ALL\n  SELECT printf('%s-%02d', strftime('%Y', date(month || '-01', '+1 month')), CAST(strftime('%m', date(month || '-01', '+1 month')) AS INT))\n  FROM months\n  WHERE month < '2025-12'\n),\nmonthly_rev AS (\n  SELECT \n    m.month,\n    COALESCE(SUM(oi.quantity * oi.unit_price), 0) AS revenue\n  FROM months m\n  LEFT JOIN orders o ON o.status = 'completed' AND strftime('%Y-%m', o.created_at) = m.month\n  LEFT JOIN order_items oi ON oi.order_id = o.id\n  GROUP BY m.month\n),\ndeltas AS (\n  SELECT \n    month,\n    revenue - LAG(revenue) OVER (ORDER BY month) AS delta\n  FROM monthly_rev\n)\nSELECT month FROM deltas \nWHERE delta IS NOT NULL \nORDER BY delta DESC \nLIMIT 1",
+   "pass": true
+  },
+  {
+   "model": "grok-4.1-fast-reasoning",
+   "qid": "q14",
+   "text": "```sql\nSELECT COUNT(*) FROM (\n  SELECT customer_id\n  FROM orders\n  GROUP BY customer_id\n  HAVING COUNT(CASE WHEN status <> 'completed' THEN 1 END) = 0\n);\n```",
+   "usage": {
+    "completion_tokens": 46,
+    "completion_tokens_details": {
+     "accepted_prediction_tokens": 0,
+     "audio_tokens": 0,
+     "reasoning_tokens": 1245,
+     "rejected_prediction_tokens": 0
+    },
+    "cost_in_usd_ticks": 0,
+    "num_sources_used": 0,
+    "prompt_tokens": 175,
+    "prompt_tokens_details": {
+     "audio_tokens": 0,
+     "cached_tokens": 302,
+     "image_tokens": 0,
+     "text_tokens": 175
+    },
+    "total_tokens": 1466
+   },
+   "ttft": 17.712641954421997,
+   "total_s": 18.17,
+   "used_temperature": true,
+   "sql": "SELECT COUNT(*) FROM (\n  SELECT customer_id\n  FROM orders\n  GROUP BY customer_id\n  HAVING COUNT(CASE WHEN status <> 'completed' THEN 1 END) = 0\n)",
+   "pass": true
+  },
+  {
+   "model": "grok-4.1-fast-reasoning",
+   "qid": "q15",
+   "text": "```sql\nWITH pairs AS (\n  SELECT \n    MIN(p1.name, p2.name) AS smaller,\n    MAX(p1.name, p2.name) AS larger,\n    COUNT(DISTINCT oi1.order_id) AS freq\n  FROM order_items oi1\n  JOIN order_items oi2 ON oi1.order_id = oi2.order_id AND oi1.product_id < oi2.product_id\n  JOIN products p1 ON oi1.product_id = p1.id\n  JOIN products p2 ON oi2.product_id = p2.id\n  GROUP BY p1.id, p2.id\n)\nSELECT smaller, larger\nFROM pairs\nORDER BY freq DESC, smaller ASC, larger ASC\nLIMIT 1;\n```",
+   "usage": {
+    "completion_tokens": 149,
+    "completion_tokens_details": {
+     "accepted_prediction_tokens": 0,
+     "audio_tokens": 0,
+     "reasoning_tokens": 2714,
+     "rejected_prediction_tokens": 0
+    },
+    "cost_in_usd_ticks": 0,
+    "num_sources_used": 0,
+    "prompt_tokens": 200,
+    "prompt_tokens_details": {
+     "audio_tokens": 0,
+     "cached_tokens": 301,
+     "image_tokens": 0,
+     "text_tokens": 200
+    },
+    "total_tokens": 3063
+   },
+   "ttft": 38.033225774765015,
+   "total_s": 39.49,
+   "used_temperature": true,
+   "sql": "WITH pairs AS (\n  SELECT \n    MIN(p1.name, p2.name) AS smaller,\n    MAX(p1.name, p2.name) AS larger,\n    COUNT(DISTINCT oi1.order_id) AS freq\n  FROM order_items oi1\n  JOIN order_items oi2 ON oi1.order_id = oi2.order_id AND oi1.product_id < oi2.product_id\n  JOIN products p1 ON oi1.product_id = p1.id\n  JOIN products p2 ON oi2.product_id = p2.id\n  GROUP BY p1.id, p2.id\n)\nSELECT smaller, larger\nFROM pairs\nORDER BY freq DESC, smaller ASC, larger ASC\nLIMIT 1",
+   "pass": true
+  },
+  {
+   "model": "grok-4.1-fast-reasoning",
+   "qid": "q16",
+   "text": "```sql\nWITH ordered_dates AS (\n  SELECT DISTINCT date(created_at) AS order_date\n  FROM orders\n),\ngaps AS (\n  SELECT julianday(order_date) - julianday(LAG(order_date) OVER (ORDER BY order_date)) AS gap_days\n  FROM ordered_dates\n)\nSELECT CAST(MAX(gap_days) AS INTEGER)\nFROM gaps\nWHERE gap_days IS NOT NULL;\n```",
+   "usage": {
+    "completion_tokens": 83,
+    "completion_tokens_details": {
+     "accepted_prediction_tokens": 0,
+     "audio_tokens": 0,
+     "reasoning_tokens": 1835,
+     "rejected_prediction_tokens": 0
+    },
+    "cost_in_usd_ticks": 0,
+    "num_sources_used": 0,
+    "prompt_tokens": 183,
+    "prompt_tokens_details": {
+     "audio_tokens": 0,
+     "cached_tokens": 302,
+     "image_tokens": 0,
+     "text_tokens": 183
+    },
+    "total_tokens": 2101
+   },
+   "ttft": 26.84185814857483,
+   "total_s": 28.36,
+   "used_temperature": true,
+   "sql": "WITH ordered_dates AS (\n  SELECT DISTINCT date(created_at) AS order_date\n  FROM orders\n),\ngaps AS (\n  SELECT julianday(order_date) - julianday(LAG(order_date) OVER (ORDER BY order_date)) AS gap_days\n  FROM ordered_dates\n)\nSELECT CAST(MAX(gap_days) AS INTEGER)\nFROM gaps\nWHERE gap_days IS NOT NULL",
+   "pass": true
+  },
+  {
+   "model": "grok-4.1-fast-reasoning",
+   "qid": "q17",
+   "text": "```sql\nWITH order_revenue AS (\n  SELECT oi.order_id, SUM(oi.quantity * oi.unit_price) AS rev\n  FROM order_items oi\n  JOIN orders o ON oi.order_id = o.id AND o.status = 'completed'\n  GROUP BY oi.order_id\n),\ntotal_rev AS (\n  SELECT COALESCE(SUM(rev), 0) AS total\n  FROM order_revenue\n),\nranked AS (\n  SELECT o.customer_id, o.id AS order_id,\n  ROW_NUMBER() OVER (\n    PARTITION BY o.customer_id\n    ORDER BY datetime(o.created_at) ASC, o.id ASC\n  ) AS rn\n  FROM orders o\n  WHERE o.status = 'completed'\n),\nfirst_order_ids AS (\n  SELECT order_id\n  FROM ranked\n  WHERE rn = 1\n),\nfirst_rev AS (\n  SELECT COALESCE(SUM(r.rev), 0) AS first_total\n  FROM first_order_ids f\n  JOIN order_revenue r ON f.order_id = r.order_id\n)\nSELECT ROUND(first_total / total, 2)\nFROM first_rev, total_rev;\n```",
+   "usage": {
+    "completion_tokens": 231,
+    "completion_tokens_details": {
+     "accepted_prediction_tokens": 0,
+     "audio_tokens": 0,
+     "reasoning_tokens": 2218,
+     "rejected_prediction_tokens": 0
+    },
+    "cost_in_usd_ticks": 0,
+    "num_sources_used": 0,
+    "prompt_tokens": 194,
+    "prompt_tokens_details": {
+     "audio_tokens": 0,
+     "cached_tokens": 300,
+     "image_tokens": 0,
+     "text_tokens": 194
+    },
+    "total_tokens": 2643
+   },
+   "ttft": 31.73646378517151,
+   "total_s": 35.79,
+   "used_temperature": true,
+   "sql": "WITH order_revenue AS (\n  SELECT oi.order_id, SUM(oi.quantity * oi.unit_price) AS rev\n  FROM order_items oi\n  JOIN orders o ON oi.order_id = o.id AND o.status = 'completed'\n  GROUP BY oi.order_id\n),\ntotal_rev AS (\n  SELECT COALESCE(SUM(rev), 0) AS total\n  FROM order_revenue\n),\nranked AS (\n  SELECT o.customer_id, o.id AS order_id,\n  ROW_NUMBER() OVER (\n    PARTITION BY o.customer_id\n    ORDER BY datetime(o.created_at) ASC, o.id ASC\n  ) AS rn\n  FROM orders o\n  WHERE o.status = 'completed'\n),\nfirst_order_ids AS (\n  SELECT order_id\n  FROM ranked\n  WHERE rn = 1\n),\nfirst_rev AS (\n  SELECT COALESCE(SUM(r.rev), 0) AS first_total\n  FROM first_order_ids f\n  JOIN order_revenue r ON f.order_id = r.order_id\n)\nSELECT ROUND(first_total / total, 2)\nFROM first_rev, total_rev",
+   "pass": true
+  },
+  {
+   "model": "grok-4.1-fast-reasoning",
+   "qid": "q18",
+   "text": "```sql\nSELECT COUNT(*) FROM (SELECT oi.order_id FROM order_items oi JOIN orders o ON oi.order_id = o.id JOIN products p ON oi.product_id = p.id WHERE o.status = 'completed' GROUP BY oi.order_id HAVING COUNT(DISTINCT p.category) >= 3) AS sub;\n```",
+   "usage": {
+    "completion_tokens": 65,
+    "completion_tokens_details": {
+     "accepted_prediction_tokens": 0,
+     "audio_tokens": 0,
+     "reasoning_tokens": 351,
+     "rejected_prediction_tokens": 0
+    },
+    "cost_in_usd_ticks": 0,
+    "num_sources_used": 0,
+    "prompt_tokens": 168,
+    "prompt_tokens_details": {
+     "audio_tokens": 0,
+     "cached_tokens": 302,
+     "image_tokens": 0,
+     "text_tokens": 168
+    },
+    "total_tokens": 584
+   },
+   "ttft": 20.361399173736572,
+   "total_s": 21.73,
+   "used_temperature": true,
+   "sql": "SELECT COUNT(*) FROM (SELECT oi.order_id FROM order_items oi JOIN orders o ON oi.order_id = o.id JOIN products p ON oi.product_id = p.id WHERE o.status = 'completed' GROUP BY oi.order_id HAVING COUNT(DISTINCT p.category) >= 3) AS sub",
+   "pass": true
+  },
+  {
+   "model": "grok-4.1-fast-reasoning",
+   "qid": "q19",
+   "text": "```sql\nWITH RECURSIVE months AS (\n  SELECT date('2025-01-01') AS month_start\n  UNION ALL\n  SELECT date(month_start, '+1 month')\n  FROM months\n  WHERE month_start < date('2025-12-01')\n),\nmonthly_rev AS (\n  SELECT substr(o.created_at, 1, 7) AS month,\n         SUM(oi.quantity * oi.unit_price) AS rev\n  FROM orders o\n  JOIN order_items oi ON o.id = oi.order_id\n  WHERE o.status = 'completed'\n    AND substr(o.created_at, 1, 4) = '2025'\n  GROUP BY month\n),\nmonthly_with_rev AS (\n  SELECT substr(m.month_start, 1, 7) AS month,\n         COALESCE(mr.rev, 0) AS rev\n  FROM months m\n  LEFT JOIN monthly_rev mr ON substr(m.month_start, 1, 7) = mr.month\n)\nSELECT month FROM (\n  SELECT month,\n         SUM(rev) OVER (ORDER BY month ROWS UNBOUNDED PRECEDING) AS cum_rev\n  FROM monthly_with_rev\n) t\nWHERE cum_rev > 200000\nORDER BY month ASC\nLIMIT 1;\n```",
+   "usage": {
+    "completion_tokens": 262,
+    "completion_tokens_details": {
+     "accepted_prediction_tokens": 0,
+     "audio_tokens": 0,
+     "reasoning_tokens": 2205,
+     "rejected_prediction_tokens": 0
+    },
+    "cost_in_usd_ticks": 0,
+    "num_sources_used": 0,
+    "prompt_tokens": 189,
+    "prompt_tokens_details": {
+     "audio_tokens": 0,
+     "cached_tokens": 300,
+     "image_tokens": 0,
+     "text_tokens": 189
+    },
+    "total_tokens": 2656
+   },
+   "ttft": 34.47143197059631,
+   "total_s": 37.02,
+   "used_temperature": true,
+   "sql": "WITH RECURSIVE months AS (\n  SELECT date('2025-01-01') AS month_start\n  UNION ALL\n  SELECT date(month_start, '+1 month')\n  FROM months\n  WHERE month_start < date('2025-12-01')\n),\nmonthly_rev AS (\n  SELECT substr(o.created_at, 1, 7) AS month,\n         SUM(oi.quantity * oi.unit_price) AS rev\n  FROM orders o\n  JOIN order_items oi ON o.id = oi.order_id\n  WHERE o.status = 'completed'\n    AND substr(o.created_at, 1, 4) = '2025'\n  GROUP BY month\n),\nmonthly_with_rev AS (\n  SELECT substr(m.month_start, 1, 7) AS month,\n         COALESCE(mr.rev, 0) AS rev\n  FROM months m\n  LEFT JOIN monthly_rev mr ON substr(m.month_start, 1, 7) = mr.month\n)\nSELECT month FROM (\n  SELECT month,\n         SUM(rev) OVER (ORDER BY month ROWS UNBOUNDED PRECEDING) AS cum_rev\n  FROM monthly_with_rev\n) t\nWHERE cum_rev > 200000\nORDER BY month ASC\nLIMIT 1",
+   "pass": true
+  },
+  {
+   "model": "grok-4.1-fast-reasoning",
+   "qid": "q20",
+   "text": "```sql\nSELECT ROUND(AVG(num_categories), 2)\nFROM (\n  SELECT oi.order_id, COUNT(DISTINCT p.category) AS num_categories\n  FROM order_items oi\n  JOIN products p ON oi.product_id = p.id\n  JOIN orders o ON oi.order_id = o.id\n  WHERE o.status = 'completed'\n  GROUP BY oi.order_id\n);\n```",
+   "usage": {
+    "completion_tokens": 79,
+    "completion_tokens_details": {
+     "accepted_prediction_tokens": 0,
+     "audio_tokens": 0,
+     "reasoning_tokens": 626,
+     "rejected_prediction_tokens": 0
+    },
+    "cost_in_usd_ticks": 0,
+    "num_sources_used": 0,
+    "prompt_tokens": 173,
+    "prompt_tokens_details": {
+     "audio_tokens": 0,
+     "cached_tokens": 300,
+     "image_tokens": 0,
+     "text_tokens": 173
+    },
+    "total_tokens": 878
+   },
+   "ttft": 10.466177940368652,
+   "total_s": 11.78,
+   "used_temperature": true,
+   "sql": "SELECT ROUND(AVG(num_categories), 2)\nFROM (\n  SELECT oi.order_id, COUNT(DISTINCT p.category) AS num_categories\n  FROM order_items oi\n  JOIN products p ON oi.product_id = p.id\n  JOIN orders o ON oi.order_id = o.id\n  WHERE o.status = 'completed'\n  GROUP BY oi.order_id\n)",
+   "pass": true
+  },
+  {
+   "model": "gpt-5.4-mini",
+   "qid": "q11",
+   "text": "WITH order_values AS (\n  SELECT o.id AS order_id,\n         SUM(oi.quantity * oi.unit_price) AS order_value\n  FROM orders o\n  JOIN order_items oi ON oi.order_id = o.id\n  WHERE o.status = 'completed'\n  GROUP BY o.id\n),\nranked AS (\n  SELECT order_value,\n         ROW_NUMBER() OVER (ORDER BY order_value) AS rn,\n         COUNT(*) OVER () AS cnt\n  FROM order_values\n)\nSELECT ROUND(AVG(order_value), 2) AS median_order_value\nFROM ranked\nWHERE rn IN ((cnt + 1) / 2, (cnt + 2) / 2);",
+   "usage": {
+    "completion_tokens": 148,
+    "completion_tokens_details": {
+     "accepted_prediction_tokens": 0,
+     "audio_tokens": 0,
+     "reasoning_tokens": 0,
+     "rejected_prediction_tokens": 0
+    },
+    "prompt_tokens": 208,
+    "prompt_tokens_details": {
+     "audio_tokens": 0,
+     "cached_tokens": 0
+    },
+    "total_tokens": 356
+   },
+   "ttft": 1.9308838844299316,
+   "total_s": 2.39,
+   "used_temperature": true,
+   "sql": "WITH order_values AS (\n  SELECT o.id AS order_id,\n         SUM(oi.quantity * oi.unit_price) AS order_value\n  FROM orders o\n  JOIN order_items oi ON oi.order_id = o.id\n  WHERE o.status = 'completed'\n  GROUP BY o.id\n),\nranked AS (\n  SELECT order_value,\n         ROW_NUMBER() OVER (ORDER BY order_value) AS rn,\n         COUNT(*) OVER () AS cnt\n  FROM order_values\n)\nSELECT ROUND(AVG(order_value), 2) AS median_order_value\nFROM ranked\nWHERE rn IN ((cnt + 1) / 2, (cnt + 2) / 2)",
+   "pass": true
+  },
+  {
+   "model": "gpt-5.4-mini",
+   "qid": "q12",
+   "text": "WITH customer_spend AS (\n  SELECT\n    c.country,\n    c.name AS customer_name,\n    SUM(oi.quantity * oi.unit_price) AS total_spend\n  FROM customers c\n  JOIN orders o ON o.customer_id = c.id\n  JOIN order_items oi ON oi.order_id = o.id\n  WHERE o.status = 'completed'\n  GROUP BY c.id, c.country, c.name\n),\nranked AS (\n  SELECT\n    country,\n    customer_name,\n    ROW_NUMBER() OVER (\n      PARTITION BY country\n      ORDER BY total_spend DESC, customer_name ASC\n    ) AS rn\n  FROM customer_spend\n)\nSELECT country, customer_name\nFROM ranked\nWHERE rn = 1\nORDER BY country;",
+   "usage": {
+    "completion_tokens": 159,
+    "completion_tokens_details": {
+     "accepted_prediction_tokens": 0,
+     "audio_tokens": 0,
+     "reasoning_tokens": 0,
+     "rejected_prediction_tokens": 0
+    },
+    "prompt_tokens": 194,
+    "prompt_tokens_details": {
+     "audio_tokens": 0,
+     "cached_tokens": 0
+    },
+    "total_tokens": 353
+   },
+   "ttft": 1.8544750213623047,
+   "total_s": 2.54,
+   "used_temperature": true,
+   "sql": "WITH customer_spend AS (\n  SELECT\n    c.country,\n    c.name AS customer_name,\n    SUM(oi.quantity * oi.unit_price) AS total_spend\n  FROM customers c\n  JOIN orders o ON o.customer_id = c.id\n  JOIN order_items oi ON oi.order_id = o.id\n  WHERE o.status = 'completed'\n  GROUP BY c.id, c.country, c.name\n),\nranked AS (\n  SELECT\n    country,\n    customer_name,\n    ROW_NUMBER() OVER (\n      PARTITION BY country\n      ORDER BY total_spend DESC, customer_name ASC\n    ) AS rn\n  FROM customer_spend\n)\nSELECT country, customer_name\nFROM ranked\nWHERE rn = 1\nORDER BY country",
+   "pass": true
+  },
+  {
+   "model": "gpt-5.4-mini",
+   "qid": "q13",
+   "text": "WITH monthly_revenue AS (\n  SELECT\n    strftime('%Y-%m', o.created_at) AS month,\n    SUM(oi.quantity * oi.unit_price) AS revenue\n  FROM orders o\n  JOIN order_items oi ON oi.order_id = o.id\n  WHERE o.status = 'completed'\n    AND o.created_at >= '2025-01-01'\n    AND o.created_at < '2026-01-01'\n  GROUP BY strftime('%Y-%m', o.created_at)\n),\nmonths AS (\n  SELECT '2025-01' AS month\n  UNION ALL SELECT '2025-02'\n  UNION ALL SELECT '2025-03'\n  UNION ALL SELECT '2025-04'\n  UNION ALL SELECT '2025-05'\n  UNION ALL SELECT '2025-06'\n  UNION ALL SELECT '2025-07'\n  UNION ALL SELECT '2025-08'\n  UNION ALL SELECT '2025-09'\n  UNION ALL SELECT '2025-10'\n  UNION ALL SELECT '2025-11'\n  UNION ALL SELECT '2025-12'\n),\nfilled AS (\n  SELECT m.month, COALESCE(r.revenue, 0) AS revenue\n  FROM months m\n  LEFT JOIN monthly_revenue r ON r.month = m.month\n),\ndeltas AS (\n  SELECT\n    month,\n    revenue - LAG(revenue) OVER (ORDER BY month) AS delta\n  FROM filled\n)\nSELECT month\nFROM deltas\nWHERE month >= '2025-02'\nORDER BY ABS(delta) DESC, month\nLIMIT 1;",
+   "usage": {
+    "completion_tokens": 343,
+    "completion_tokens_details": {
+     "accepted_prediction_tokens": 0,
+     "audio_tokens": 0,
+     "reasoning_tokens": 0,
+     "rejected_prediction_tokens": 0
+    },
+    "prompt_tokens": 196,
+    "prompt_tokens_details": {
+     "audio_tokens": 0,
+     "cached_tokens": 0
+    },
+    "total_tokens": 539
+   },
+   "ttft": 2.0794570446014404,
+   "total_s": 3.52,
+   "used_temperature": true,
+   "sql": "WITH monthly_revenue AS (\n  SELECT\n    strftime('%Y-%m', o.created_at) AS month,\n    SUM(oi.quantity * oi.unit_price) AS revenue\n  FROM orders o\n  JOIN order_items oi ON oi.order_id = o.id\n  WHERE o.status = 'completed'\n    AND o.created_at >= '2025-01-01'\n    AND o.created_at < '2026-01-01'\n  GROUP BY strftime('%Y-%m', o.created_at)\n),\nmonths AS (\n  SELECT '2025-01' AS month\n  UNION ALL SELECT '2025-02'\n  UNION ALL SELECT '2025-03'\n  UNION ALL SELECT '2025-04'\n  UNION ALL SELECT '2025-05'\n  UNION ALL SELECT '2025-06'\n  UNION ALL SELECT '2025-07'\n  UNION ALL SELECT '2025-08'\n  UNION ALL SELECT '2025-09'\n  UNION ALL SELECT '2025-10'\n  UNION ALL SELECT '2025-11'\n  UNION ALL SELECT '2025-12'\n),\nfilled AS (\n  SELECT m.month, COALESCE(r.revenue, 0) AS revenue\n  FROM months m\n  LEFT JOIN monthly_revenue r ON r.month = m.month\n),\ndeltas AS (\n  SELECT\n    month,\n    revenue - LAG(revenue) OVER (ORDER BY month) AS delta\n  FROM filled\n)\nSELECT month\nFROM deltas\nWHERE month >= '2025-02'\nORDER BY ABS(delta) DESC, month\nLIMIT 1",
+   "pass": true
+  },
+  {
+   "model": "gpt-5.4-mini",
+   "qid": "q14",
+   "text": "SELECT COUNT(*)\nFROM customers c\nWHERE EXISTS (\n    SELECT 1\n    FROM orders o\n    WHERE o.customer_id = c.id\n)\nAND NOT EXISTS (\n    SELECT 1\n    FROM orders o\n    WHERE o.customer_id = c.id\n      AND o.status <> 'completed'\n);",
+   "usage": {
+    "completion_tokens": 67,
+    "completion_tokens_details": {
+     "accepted_prediction_tokens": 0,
+     "audio_tokens": 0,
+     "reasoning_tokens": 0,
+     "rejected_prediction_tokens": 0
+    },
+    "prompt_tokens": 181,
+    "prompt_tokens_details": {
+     "audio_tokens": 0,
+     "cached_tokens": 0
+    },
+    "total_tokens": 248
+   },
+   "ttft": 1.9224939346313477,
+   "total_s": 2.26,
+   "used_temperature": true,
+   "sql": "SELECT COUNT(*)\nFROM customers c\nWHERE EXISTS (\n    SELECT 1\n    FROM orders o\n    WHERE o.customer_id = c.id\n)\nAND NOT EXISTS (\n    SELECT 1\n    FROM orders o\n    WHERE o.customer_id = c.id\n      AND o.status <> 'completed'\n)",
+   "pass": true
+  },
+  {
+   "model": "gpt-5.4-mini",
+   "qid": "q15",
+   "text": "SELECT p1.name AS product1, p2.name AS product2\nFROM (\n    SELECT oi1.product_id AS pid1, oi2.product_id AS pid2, COUNT(DISTINCT oi1.order_id) AS order_count\n    FROM order_items oi1\n    JOIN order_items oi2\n      ON oi1.order_id = oi2.order_id\n     AND oi1.product_id < oi2.product_id\n    GROUP BY oi1.product_id, oi2.product_id\n    ORDER BY order_count DESC,\n             MIN(oi1.product_id, oi2.product_id) ASC,\n             MAX(oi1.product_id, oi2.product_id) ASC\n    LIMIT 1\n) t\nJOIN products p1 ON p1.id = t.pid1\nJOIN products p2 ON p2.id = t.pid2;",
+   "usage": {
+    "completion_tokens": 180,
+    "completion_tokens_details": {
+     "accepted_prediction_tokens": 0,
+     "audio_tokens": 0,
+     "reasoning_tokens": 0,
+     "rejected_prediction_tokens": 0
+    },
+    "prompt_tokens": 208,
+    "prompt_tokens_details": {
+     "audio_tokens": 0,
+     "cached_tokens": 0
+    },
+    "total_tokens": 388
+   },
+   "ttft": 1.8782658576965332,
+   "total_s": 2.75,
+   "used_temperature": true,
+   "sql": "SELECT p1.name AS product1, p2.name AS product2\nFROM (\n    SELECT oi1.product_id AS pid1, oi2.product_id AS pid2, COUNT(DISTINCT oi1.order_id) AS order_count\n    FROM order_items oi1\n    JOIN order_items oi2\n      ON oi1.order_id = oi2.order_id\n     AND oi1.product_id < oi2.product_id\n    GROUP BY oi1.product_id, oi2.product_id\n    ORDER BY order_count DESC,\n             MIN(oi1.product_id, oi2.product_id) ASC,\n             MAX(oi1.product_id, oi2.product_id) ASC\n    LIMIT 1\n) t\nJOIN products p1 ON p1.id = t.pid1\nJOIN products p2 ON p2.id = t.pid2",
+   "pass": false,
+   "fail_reason": "wrong_result"
+  },
+  {
+   "model": "gpt-5.4-mini",
+   "qid": "q16",
+   "text": "SELECT COALESCE(MAX(julianday(next_date) - julianday(order_date)), 0) AS longest_gap_days\nFROM (\n  SELECT DISTINCT DATE(created_at) AS order_date,\n         LEAD(DATE(created_at)) OVER (ORDER BY DATE(created_at)) AS next_date\n  FROM orders\n)\nWHERE next_date IS NOT NULL;",
+   "usage": {
+    "completion_tokens": 74,
+    "completion_tokens_details": {
+     "accepted_prediction_tokens": 0,
+     "audio_tokens": 0,
+     "reasoning_tokens": 0,
+     "rejected_prediction_tokens": 0
+    },
+    "prompt_tokens": 189,
+    "prompt_tokens_details": {
+     "audio_tokens": 0,
+     "cached_tokens": 0
+    },
+    "total_tokens": 263
+   },
+   "ttft": 2.383852005004883,
+   "total_s": 2.76,
+   "used_temperature": true,
+   "sql": "SELECT COALESCE(MAX(julianday(next_date) - julianday(order_date)), 0) AS longest_gap_days\nFROM (\n  SELECT DISTINCT DATE(created_at) AS order_date,\n         LEAD(DATE(created_at)) OVER (ORDER BY DATE(created_at)) AS next_date\n  FROM orders\n)\nWHERE next_date IS NOT NULL",
+   "pass": true
+  },
+  {
+   "model": "gpt-5.4-mini",
+   "qid": "q17",
+   "text": "WITH completed_orders AS (\n  SELECT o.id AS order_id, o.customer_id, o.created_at\n  FROM orders o\n  WHERE o.status = 'completed'\n),\norder_revenue AS (\n  SELECT co.order_id, co.customer_id, co.created_at,\n         SUM(oi.quantity * oi.unit_price) AS revenue\n  FROM completed_orders co\n  JOIN order_items oi ON oi.order_id = co.order_id\n  GROUP BY co.order_id, co.customer_id, co.created_at\n),\nfirst_orders AS (\n  SELECT order_id, revenue\n  FROM (\n    SELECT orv.*,\n           ROW_NUMBER() OVER (PARTITION BY customer_id ORDER BY created_at, order_id) AS rn\n    FROM order_revenue orv\n  )\n  WHERE rn = 1\n)\nSELECT ROUND(\n  COALESCE((SELECT SUM(revenue) FROM first_orders), 0.0) /\n  NULLIF((SELECT SUM(revenue) FROM order_revenue), 0.0),\n  2\n);",
+   "usage": {
+    "completion_tokens": 220,
+    "completion_tokens_details": {
+     "accepted_prediction_tokens": 0,
+     "audio_tokens": 0,
+     "reasoning_tokens": 0,
+     "rejected_prediction_tokens": 0
+    },
+    "prompt_tokens": 200,
+    "prompt_tokens_details": {
+     "audio_tokens": 0,
+     "cached_tokens": 0
+    },
+    "total_tokens": 420
+   },
+   "ttft": 2.169884204864502,
+   "total_s": 3.04,
+   "used_temperature": true,
+   "sql": "WITH completed_orders AS (\n  SELECT o.id AS order_id, o.customer_id, o.created_at\n  FROM orders o\n  WHERE o.status = 'completed'\n),\norder_revenue AS (\n  SELECT co.order_id, co.customer_id, co.created_at,\n         SUM(oi.quantity * oi.unit_price) AS revenue\n  FROM completed_orders co\n  JOIN order_items oi ON oi.order_id = co.order_id\n  GROUP BY co.order_id, co.customer_id, co.created_at\n),\nfirst_orders AS (\n  SELECT order_id, revenue\n  FROM (\n    SELECT orv.*,\n           ROW_NUMBER() OVER (PARTITION BY customer_id ORDER BY created_at, order_id) AS rn\n    FROM order_revenue orv\n  )\n  WHERE rn = 1\n)\nSELECT ROUND(\n  COALESCE((SELECT SUM(revenue) FROM first_orders), 0.0) /\n  NULLIF((SELECT SUM(revenue) FROM order_revenue), 0.0),\n  2\n)",
+   "pass": true
+  },
+  {
+   "model": "gpt-5.4-mini",
+   "qid": "q18",
+   "text": "SELECT COUNT(*) AS completed_orders_with_3_categories\nFROM (\n  SELECT o.id\n  FROM orders o\n  JOIN order_items oi ON oi.order_id = o.id\n  JOIN products p ON p.id = oi.product_id\n  WHERE o.status = 'completed'\n  GROUP BY o.id\n  HAVING COUNT(DISTINCT p.category) >= 3\n) sub;",
+   "usage": {
+    "completion_tokens": 83,
+    "completion_tokens_details": {
+     "accepted_prediction_tokens": 0,
+     "audio_tokens": 0,
+     "reasoning_tokens": 0,
+     "rejected_prediction_tokens": 0
+    },
+    "prompt_tokens": 174,
+    "prompt_tokens_details": {
+     "audio_tokens": 0,
+     "cached_tokens": 0
+    },
+    "total_tokens": 257
+   },
+   "ttft": 1.8293659687042236,
+   "total_s": 2.16,
+   "used_temperature": true,
+   "sql": "SELECT COUNT(*) AS completed_orders_with_3_categories\nFROM (\n  SELECT o.id\n  FROM orders o\n  JOIN order_items oi ON oi.order_id = o.id\n  JOIN products p ON p.id = oi.product_id\n  WHERE o.status = 'completed'\n  GROUP BY o.id\n  HAVING COUNT(DISTINCT p.category) >= 3\n) sub",
+   "pass": true
+  },
+  {
+   "model": "gpt-5.4-mini",
+   "qid": "q19",
+   "text": "WITH monthly AS (\n  SELECT strftime('%Y-%m', o.created_at) AS month,\n         SUM(oi.quantity * oi.unit_price) AS revenue\n  FROM orders o\n  JOIN order_items oi ON oi.order_id = o.id\n  WHERE o.status = 'completed'\n    AND o.created_at >= '2025-01-01'\n    AND o.created_at < '2026-01-01'\n  GROUP BY 1\n),\nmonths AS (\n  SELECT '2025-01' AS month, 1 AS m\n  UNION ALL SELECT '2025-02', 2\n  UNION ALL SELECT '2025-03', 3\n  UNION ALL SELECT '2025-04', 4\n  UNION ALL SELECT '2025-05', 5\n  UNION ALL SELECT '2025-06', 6\n  UNION ALL SELECT '2025-07', 7\n  UNION ALL SELECT '2025-08', 8\n  UNION ALL SELECT '2025-09', 9\n  UNION ALL SELECT '2025-10', 10\n  UNION ALL SELECT '2025-11', 11\n  UNION ALL SELECT '2025-12', 12\n),\nrunning AS (\n  SELECT m.month,\n         SUM(COALESCE(mo.revenue, 0)) OVER (ORDER BY m.m) AS cumulative_revenue\n  FROM months m\n  LEFT JOIN monthly mo ON mo.month = m.month\n)\nSELECT month\nFROM running\nWHERE cumulative_revenue > 200000\nORDER BY month\nLIMIT 1;",
+   "usage": {
+    "completion_tokens": 342,
+    "completion_tokens_details": {
+     "accepted_prediction_tokens": 0,
+     "audio_tokens": 0,
+     "reasoning_tokens": 0,
+     "rejected_prediction_tokens": 0
+    },
+    "prompt_tokens": 195,
+    "prompt_tokens_details": {
+     "audio_tokens": 0,
+     "cached_tokens": 0
+    },
+    "total_tokens": 537
+   },
+   "ttft": 2.1812171936035156,
+   "total_s": 3.39,
+   "used_temperature": true,
+   "sql": "WITH monthly AS (\n  SELECT strftime('%Y-%m', o.created_at) AS month,\n         SUM(oi.quantity * oi.unit_price) AS revenue\n  FROM orders o\n  JOIN order_items oi ON oi.order_id = o.id\n  WHERE o.status = 'completed'\n    AND o.created_at >= '2025-01-01'\n    AND o.created_at < '2026-01-01'\n  GROUP BY 1\n),\nmonths AS (\n  SELECT '2025-01' AS month, 1 AS m\n  UNION ALL SELECT '2025-02', 2\n  UNION ALL SELECT '2025-03', 3\n  UNION ALL SELECT '2025-04', 4\n  UNION ALL SELECT '2025-05', 5\n  UNION ALL SELECT '2025-06', 6\n  UNION ALL SELECT '2025-07', 7\n  UNION ALL SELECT '2025-08', 8\n  UNION ALL SELECT '2025-09', 9\n  UNION ALL SELECT '2025-10', 10\n  UNION ALL SELECT '2025-11', 11\n  UNION ALL SELECT '2025-12', 12\n),\nrunning AS (\n  SELECT m.month,\n         SUM(COALESCE(mo.revenue, 0)) OVER (ORDER BY m.m) AS cumulative_revenue\n  FROM months m\n  LEFT JOIN monthly mo ON mo.month = m.month\n)\nSELECT month\nFROM running\nWHERE cumulative_revenue > 200000\nORDER BY month\nLIMIT 1",
+   "pass": true
+  },
+  {
+   "model": "gpt-5.4-mini",
+   "qid": "q20",
+   "text": "SELECT ROUND(AVG(category_count), 2)\nFROM (\n  SELECT o.id AS order_id, COUNT(DISTINCT p.category) AS category_count\n  FROM orders o\n  JOIN order_items oi ON oi.order_id = o.id\n  JOIN products p ON p.id = oi.product_id\n  WHERE o.status = 'completed'\n  GROUP BY o.id\n);",
+   "usage": {
+    "completion_tokens": 80,
+    "completion_tokens_details": {
+     "accepted_prediction_tokens": 0,
+     "audio_tokens": 0,
+     "reasoning_tokens": 0,
+     "rejected_prediction_tokens": 0
+    },
+    "prompt_tokens": 179,
+    "prompt_tokens_details": {
+     "audio_tokens": 0,
+     "cached_tokens": 0
+    },
+    "total_tokens": 259
+   },
+   "ttft": 1.6955540180206299,
+   "total_s": 2.04,
+   "used_temperature": true,
+   "sql": "SELECT ROUND(AVG(category_count), 2)\nFROM (\n  SELECT o.id AS order_id, COUNT(DISTINCT p.category) AS category_count\n  FROM orders o\n  JOIN order_items oi ON oi.order_id = o.id\n  JOIN products p ON p.id = oi.product_id\n  WHERE o.status = 'completed'\n  GROUP BY o.id\n)",
+   "pass": true
+  },
+  {
+   "model": "qwen3.5-flash",
+   "qid": "q11",
+   "text": "SELECT ROUND(AVG(order_value), 2)\nFROM (\n    SELECT order_value,\n           ROW_NUMBER() OVER (ORDER BY order_value) AS rn,\n           COUNT(*) OVER () AS cnt\n    FROM (\n        SELECT SUM(oi.quantity * oi.unit_price) AS order_value\n        FROM order_items oi\n        JOIN orders o ON oi.order_id = o.id\n        WHERE o.status = 'completed'\n        GROUP BY oi.order_id\n    ) AS vals\n) AS ranked\nWHERE rn IN ((cnt + 1) / 2, (cnt + 2) / 2);",
+   "usage": {
+    "completion_tokens": 5722,
+    "completion_tokens_details": {
+     "reasoning_tokens": 5589,
+     "text_tokens": 5722
+    },
+    "prompt_tokens": 218,
+    "prompt_tokens_details": {
+     "text_tokens": 218
+    },
+    "total_tokens": 5940
+   },
+   "ttft": 43.54955005645752,
+   "total_s": 44.54,
+   "used_temperature": true,
+   "sql": "SELECT ROUND(AVG(order_value), 2)\nFROM (\n    SELECT order_value,\n           ROW_NUMBER() OVER (ORDER BY order_value) AS rn,\n           COUNT(*) OVER () AS cnt\n    FROM (\n        SELECT SUM(oi.quantity * oi.unit_price) AS order_value\n        FROM order_items oi\n        JOIN orders o ON oi.order_id = o.id\n        WHERE o.status = 'completed'\n        GROUP BY oi.order_id\n    ) AS vals\n) AS ranked\nWHERE rn IN ((cnt + 1) / 2, (cnt + 2) / 2)",
+   "pass": true
+  },
+  {
+   "model": "qwen3.5-flash",
+   "qid": "q12",
+   "text": "WITH customer_totals AS (\n    SELECT\n        c.country,\n        c.name AS customer_name,\n        SUM(oi.quantity * oi.unit_price) AS total_spend\n    FROM customers c\n    JOIN orders o ON c.id = o.customer_id\n    JOIN order_items oi ON o.id = oi.order_id\n    WHERE o.status = 'completed'\n    GROUP BY c.id, c.name, c.country\n),\nranked AS (\n    SELECT\n        country,\n        customer_name,\n        ROW_NUMBER() OVER (PARTITION BY country ORDER BY total_spend DESC, customer_name ASC) AS rn\n    FROM customer_totals\n)\nSELECT country, customer_name\nFROM ranked\nWHERE rn = 1;",
+   "usage": {
+    "completion_tokens": 4805,
+    "completion_tokens_details": {
+     "reasoning_tokens": 4647,
+     "text_tokens": 4805
+    },
+    "prompt_tokens": 204,
+    "prompt_tokens_details": {
+     "text_tokens": 204
+    },
+    "total_tokens": 5009
+   },
+   "ttft": 38.683701038360596,
+   "total_s": 39.82,
+   "used_temperature": true,
+   "sql": "WITH customer_totals AS (\n    SELECT\n        c.country,\n        c.name AS customer_name,\n        SUM(oi.quantity * oi.unit_price) AS total_spend\n    FROM customers c\n    JOIN orders o ON c.id = o.customer_id\n    JOIN order_items oi ON o.id = oi.order_id\n    WHERE o.status = 'completed'\n    GROUP BY c.id, c.name, c.country\n),\nranked AS (\n    SELECT\n        country,\n        customer_name,\n        ROW_NUMBER() OVER (PARTITION BY country ORDER BY total_spend DESC, customer_name ASC) AS rn\n    FROM customer_totals\n)\nSELECT country, customer_name\nFROM ranked\nWHERE rn = 1",
+   "pass": true
+  },
+  {
+   "model": "qwen3.5-flash",
+   "qid": "q13",
+   "text": "WITH monthly_revenue AS (\n    SELECT\n        strftime('%Y-%m', o.created_at) AS month,\n        SUM(oi.quantity * oi.unit_price) AS total_revenue\n    FROM orders o\n    JOIN order_items oi ON o.id = oi.order_id\n    WHERE o.status = 'completed'\n      AND o.created_at >= '2025-01-01'\n      AND o.created_at < '2026-01-01'\n    GROUP BY month\n),\nrevenue_changes AS (\n    SELECT\n        month,\n        total_revenue,\n        total_revenue - LAG(total_revenue) OVER (ORDER BY month) AS increase\n    FROM monthly_revenue\n)\nSELECT month\nFROM revenue_changes\nWHERE month >= '2025-02'\n  AND increase IS NOT NULL\nORDER BY increase DESC\nLIMIT 1;",
+   "usage": {
+    "completion_tokens": 6613,
+    "completion_tokens_details": {
+     "reasoning_tokens": 6413,
+     "text_tokens": 6613
+    },
+    "prompt_tokens": 209,
+    "prompt_tokens_details": {
+     "text_tokens": 209
+    },
+    "total_tokens": 6822
+   },
+   "ttft": 50.4907021522522,
+   "total_s": 51.87,
+   "used_temperature": true,
+   "sql": "WITH monthly_revenue AS (\n    SELECT\n        strftime('%Y-%m', o.created_at) AS month,\n        SUM(oi.quantity * oi.unit_price) AS total_revenue\n    FROM orders o\n    JOIN order_items oi ON o.id = oi.order_id\n    WHERE o.status = 'completed'\n      AND o.created_at >= '2025-01-01'\n      AND o.created_at < '2026-01-01'\n    GROUP BY month\n),\nrevenue_changes AS (\n    SELECT\n        month,\n        total_revenue,\n        total_revenue - LAG(total_revenue) OVER (ORDER BY month) AS increase\n    FROM monthly_revenue\n)\nSELECT month\nFROM revenue_changes\nWHERE month >= '2025-02'\n  AND increase IS NOT NULL\nORDER BY increase DESC\nLIMIT 1",
+   "pass": true
+  },
+  {
+   "model": "qwen3.5-flash",
+   "qid": "q14",
+   "text": "SELECT COUNT(*)\nFROM (\n    SELECT customer_id\n    FROM orders\n    GROUP BY customer_id\n    HAVING SUM(CASE WHEN status != 'completed' THEN 1 ELSE 0 END) = 0\n) AS t",
+   "usage": {
+    "completion_tokens": 3896,
+    "completion_tokens_details": {
+     "reasoning_tokens": 3842,
+     "text_tokens": 3896
+    },
+    "prompt_tokens": 191,
+    "prompt_tokens_details": {
+     "text_tokens": 191
+    },
+    "total_tokens": 4087
+   },
+   "ttft": 30.44572901725769,
+   "total_s": 30.71,
+   "used_temperature": true,
+   "sql": "SELECT COUNT(*)\nFROM (\n    SELECT customer_id\n    FROM orders\n    GROUP BY customer_id\n    HAVING SUM(CASE WHEN status != 'completed' THEN 1 ELSE 0 END) = 0\n) AS t",
+   "pass": true
+  },
+  {
+   "model": "qwen3.5-flash",
+   "qid": "q15",
+   "text": "SELECT name1, name2\nFROM (\n    SELECT\n        oi1.order_id,\n        CASE WHEN p1.name < p2.name THEN p1.name ELSE p2.name END AS name1,\n        CASE WHEN p1.name < p2.name THEN p2.name ELSE p1.name END AS name2\n    FROM order_items oi1\n    JOIN order_items oi2 ON oi1.order_id = oi2.order_id\n    JOIN products p1 ON oi1.product_id = p1.id\n    JOIN products p2 ON oi2.product_id = p2.id\n    WHERE oi1.product_id < oi2.product_id\n)\nGROUP BY name1, name2\nORDER BY COUNT(DISTINCT order_id) DESC, name1 ASC, name2 ASC\nLIMIT 1;",
+   "usage": {
+    "completion_tokens": 6413,
+    "completion_tokens_details": {
+     "reasoning_tokens": 6242,
+     "text_tokens": 6413
+    },
+    "prompt_tokens": 218,
+    "prompt_tokens_details": {
+     "text_tokens": 218
+    },
+    "total_tokens": 6631
+   },
+   "ttft": 51.09588098526001,
+   "total_s": 52.77,
+   "used_temperature": true,
+   "sql": "SELECT name1, name2\nFROM (\n    SELECT\n        oi1.order_id,\n        CASE WHEN p1.name < p2.name THEN p1.name ELSE p2.name END AS name1,\n        CASE WHEN p1.name < p2.name THEN p2.name ELSE p1.name END AS name2\n    FROM order_items oi1\n    JOIN order_items oi2 ON oi1.order_id = oi2.order_id\n    JOIN products p1 ON oi1.product_id = p1.id\n    JOIN products p2 ON oi2.product_id = p2.id\n    WHERE oi1.product_id < oi2.product_id\n)\nGROUP BY name1, name2\nORDER BY COUNT(DISTINCT order_id) DESC, name1 ASC, name2 ASC\nLIMIT 1",
+   "pass": true
+  },
+  {
+   "model": "qwen3.5-flash",
+   "qid": "q16",
+   "text": "SELECT COALESCE(CAST(MAX(juliandate(curr) - juliandate(prev)) AS INTEGER), 0)\nFROM (\n    SELECT curr,\n           LAG(curr) OVER (ORDER BY curr) AS prev\n    FROM (SELECT DISTINCT DATE(created_at) AS curr FROM orders)\n)\nWHERE prev IS NOT NULL;",
+   "usage": {
+    "completion_tokens": 5543,
+    "completion_tokens_details": {
+     "reasoning_tokens": 5467,
+     "text_tokens": 5543
+    },
+    "prompt_tokens": 199,
+    "prompt_tokens_details": {
+     "text_tokens": 199
+    },
+    "total_tokens": 5742
+   },
+   "ttft": 49.14004111289978,
+   "total_s": 49.75,
+   "used_temperature": true,
+   "sql": "SELECT COALESCE(CAST(MAX(juliandate(curr) - juliandate(prev)) AS INTEGER), 0)\nFROM (\n    SELECT curr,\n           LAG(curr) OVER (ORDER BY curr) AS prev\n    FROM (SELECT DISTINCT DATE(created_at) AS curr FROM orders)\n)\nWHERE prev IS NOT NULL",
+   "pass": false,
+   "fail_reason": "sql_error: no such function: juliandate"
+  },
+  {
+   "model": "qwen3.5-flash",
+   "qid": "q17",
+   "text": "SELECT ROUND(\n    (SELECT SUM(oi.quantity * oi.unit_price) \n     FROM order_items oi\n     JOIN orders o ON oi.order_id = o.id\n     WHERE o.status = 'completed'\n       AND o.id IN (\n         SELECT o2.id\n         FROM orders o2\n         WHERE o2.status = 'completed'\n         ORDER BY o2.customer_id, o2.created_at, o2.id\n         GROUP BY o2.customer_id\n         HAVING o2.id = (\n           SELECT MIN(o3.id)\n           FROM orders o3\n           WHERE o3.customer_id = o2.customer_id\n             AND o3.status = 'completed'\n             AND (o3.created_at < o2.created_at OR (o3.created_at = o2.created_at AND o3.id <= o2.id))\n         )\n       )\n    ) / (\n        SELECT SUM(oi.quantity * oi.unit_price) \n        FROM order_items oi\n        JOIN orders o ON oi.order_id = o.id\n        WHERE o.status = 'completed'\n    ),\n    2\n);",
+   "usage": {
+    "completion_tokens": 1098,
+    "completion_tokens_details": {
+     "reasoning_tokens": 859,
+     "text_tokens": 1098
+    },
+    "prompt_tokens": 211,
+    "prompt_tokens_details": {
+     "text_tokens": 211
+    },
+    "total_tokens": 1309
+   },
+   "ttft": 8.436378955841064,
+   "total_s": 10.4,
+   "used_temperature": true,
+   "sql": "SELECT ROUND(\n    (SELECT SUM(oi.quantity * oi.unit_price) \n     FROM order_items oi\n     JOIN orders o ON oi.order_id = o.id\n     WHERE o.status = 'completed'\n       AND o.id IN (\n         SELECT o2.id\n         FROM orders o2\n         WHERE o2.status = 'completed'\n         ORDER BY o2.customer_id, o2.created_at, o2.id\n         GROUP BY o2.customer_id\n         HAVING o2.id = (\n           SELECT MIN(o3.id)\n           FROM orders o3\n           WHERE o3.customer_id = o2.customer_id\n             AND o3.status = 'completed'\n             AND (o3.created_at < o2.created_at OR (o3.created_at = o2.created_at AND o3.id <= o2.id))\n         )\n       )\n    ) / (\n        SELECT SUM(oi.quantity * oi.unit_price) \n        FROM order_items oi\n        JOIN orders o ON oi.order_id = o.id\n        WHERE o.status = 'completed'\n    ),\n    2\n)",
+   "pass": false,
+   "fail_reason": "sql_error: near \"GROUP\": syntax error"
+  },
+  {
+   "model": "qwen3.5-flash",
+   "qid": "q18",
+   "text": "SELECT COUNT(*) FROM (\n    SELECT o.id\n    FROM orders o\n    JOIN order_items oi ON o.id = oi.order_id\n    JOIN products p ON oi.product_id = p.id\n    WHERE o.status = 'completed'\n    GROUP BY o.id\n    HAVING COUNT(DISTINCT p.category) >= 3\n) AS t",
+   "usage": {
+    "completion_tokens": 2838,
+    "completion_tokens_details": {
+     "reasoning_tokens": 2760,
+     "text_tokens": 2838
+    },
+    "prompt_tokens": 184,
+    "prompt_tokens_details": {
+     "text_tokens": 184
+    },
+    "total_tokens": 3022
+   },
+   "ttft": 21.777740001678467,
+   "total_s": 22.35,
+   "used_temperature": true,
+   "sql": "SELECT COUNT(*) FROM (\n    SELECT o.id\n    FROM orders o\n    JOIN order_items oi ON o.id = oi.order_id\n    JOIN products p ON oi.product_id = p.id\n    WHERE o.status = 'completed'\n    GROUP BY o.id\n    HAVING COUNT(DISTINCT p.category) >= 3\n) AS t",
+   "pass": true
+  },
+  {
+   "model": "qwen3.5-flash",
+   "qid": "q19",
+   "text": "WITH monthly_revenue AS (\n    SELECT\n        strftime('%Y-%m', o.created_at) AS month,\n        SUM(oi.quantity * oi.unit_price) AS revenue\n    FROM orders o\n    JOIN order_items oi ON o.id = oi.order_id\n    WHERE o.status = 'completed'\n      AND strftime('%Y', o.created_at) = '2025'\n    GROUP BY strftime('%Y-%m', o.created_at)\n)\nSELECT month\nFROM (\n    SELECT\n        month,\n        SUM(revenue) OVER (ORDER BY month) AS cumulative_revenue\n    FROM monthly_revenue\n)\nWHERE cumulative_revenue > 200000\nORDER BY month\nLIMIT 1",
+   "usage": {
+    "completion_tokens": 5032,
+    "completion_tokens_details": {
+     "reasoning_tokens": 4871,
+     "text_tokens": 5032
+    },
+    "prompt_tokens": 211,
+    "prompt_tokens_details": {
+     "text_tokens": 211
+    },
+    "total_tokens": 5243
+   },
+   "ttft": 45.270381927490234,
+   "total_s": 46.46,
+   "used_temperature": true,
+   "sql": "WITH monthly_revenue AS (\n    SELECT\n        strftime('%Y-%m', o.created_at) AS month,\n        SUM(oi.quantity * oi.unit_price) AS revenue\n    FROM orders o\n    JOIN order_items oi ON o.id = oi.order_id\n    WHERE o.status = 'completed'\n      AND strftime('%Y', o.created_at) = '2025'\n    GROUP BY strftime('%Y-%m', o.created_at)\n)\nSELECT month\nFROM (\n    SELECT\n        month,\n        SUM(revenue) OVER (ORDER BY month) AS cumulative_revenue\n    FROM monthly_revenue\n)\nWHERE cumulative_revenue > 200000\nORDER BY month\nLIMIT 1",
+   "pass": true
+  },
+  {
+   "model": "qwen3.5-flash",
+   "qid": "q20",
+   "text": "SELECT ROUND(AVG(cat_count), 2)\nFROM (\n    SELECT COUNT(DISTINCT p.category) AS cat_count\n    FROM orders o\n    JOIN order_items oi ON o.id = oi.order_id\n    JOIN products p ON oi.product_id = p.id\n    WHERE o.status = 'completed'\n    GROUP BY o.id\n);",
+   "usage": {
+    "completion_tokens": 2288,
+    "completion_tokens_details": {
+     "reasoning_tokens": 2210,
+     "text_tokens": 2288
+    },
+    "prompt_tokens": 189,
+    "prompt_tokens_details": {
+     "text_tokens": 189
+    },
+    "total_tokens": 2477
+   },
+   "ttft": 17.205029249191284,
+   "total_s": 17.63,
+   "used_temperature": true,
+   "sql": "SELECT ROUND(AVG(cat_count), 2)\nFROM (\n    SELECT COUNT(DISTINCT p.category) AS cat_count\n    FROM orders o\n    JOIN order_items oi ON o.id = oi.order_id\n    JOIN products p ON oi.product_id = p.id\n    WHERE o.status = 'completed'\n    GROUP BY o.id\n)",
+   "pass": true
+  }
+ ]
+}

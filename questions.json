@@ -1,0 +1,259 @@
+{
+ "ddl": "CREATE TABLE customers (id INTEGER PRIMARY KEY, name TEXT NOT NULL, country TEXT NOT NULL, created_at TEXT NOT NULL);\nCREATE TABLE products (id INTEGER PRIMARY KEY, name TEXT NOT NULL, category TEXT NOT NULL, price REAL NOT NULL);\nCREATE TABLE orders (id INTEGER PRIMARY KEY, customer_id INTEGER NOT NULL REFERENCES customers(id), status TEXT NOT NULL, created_at TEXT NOT NULL);\nCREATE TABLE order_items (order_id INTEGER NOT NULL REFERENCES orders(id), product_id INTEGER NOT NULL REFERENCES products(id), quantity INTEGER NOT NULL, unit_price REAL NOT NULL);",
+ "seed": 42,
+ "questions": [
+  {
+   "id": "q01",
+   "q": "How many orders are there in total? Return a single number.",
+   "ref": "SELECT COUNT(*) FROM orders",
+   "expected": [
+    [
+     350.0
+    ]
+   ]
+  },
+  {
+   "id": "q02",
+   "q": "Which 3 countries have the most customers? Return only the country codes, ordered by customer count descending, ties broken alphabetically by country code.",
+   "ref": "SELECT country FROM customers GROUP BY country ORDER BY COUNT(*) DESC, country ASC LIMIT 3",
+   "expected": [
+    [
+     "CN"
+    ],
+    [
+     "DE"
+    ],
+    [
+     "JP"
+    ]
+   ]
+  },
+  {
+   "id": "q03",
+   "q": "What is the total revenue from completed orders? Revenue is quantity * unit_price summed over order items. Return a single number rounded to 2 decimals.",
+   "ref": "SELECT ROUND(SUM(oi.quantity*oi.unit_price),2) FROM order_items oi JOIN orders o ON o.id=oi.order_id WHERE o.status='completed'",
+   "expected": [
+    [
+     462169.03
+    ]
+   ]
+  },
+  {
+   "id": "q04",
+   "q": "Which product category generated the highest revenue across completed orders? Return only the category name.",
+   "ref": "SELECT p.category FROM order_items oi JOIN orders o ON o.id=oi.order_id JOIN products p ON p.id=oi.product_id WHERE o.status='completed' GROUP BY p.category ORDER BY SUM(oi.quantity*oi.unit_price) DESC LIMIT 1",
+   "expected": [
+    [
+     "Toys"
+    ]
+   ]
+  },
+  {
+   "id": "q05",
+   "q": "Which customer has the highest total spend on completed orders? Return only the customer's name.",
+   "ref": "SELECT c.name FROM customers c JOIN orders o ON o.customer_id=c.id JOIN order_items oi ON oi.order_id=o.id WHERE o.status='completed' GROUP BY c.id ORDER BY SUM(oi.quantity*oi.unit_price) DESC LIMIT 1",
+   "expected": [
+    [
+     "Sam Smith"
+    ]
+   ]
+  },
+  {
+   "id": "q06",
+   "q": "Which calendar month of 2025 had the most orders (any status)? Return the month in YYYY-MM format. If tied, return the earliest such month.",
+   "ref": "SELECT strftime('%Y-%m',created_at) m FROM orders GROUP BY m ORDER BY COUNT(*) DESC, m ASC LIMIT 1",
+   "expected": [
+    [
+     "2025-12"
+    ]
+   ]
+  },
+  {
+   "id": "q07",
+   "q": "What is the average order value of completed orders? Order value is the sum of quantity * unit_price of the order's items. Return a single number rounded to 2 decimals.",
+   "ref": "SELECT ROUND(AVG(v),2) FROM (SELECT SUM(oi.quantity*oi.unit_price) v FROM orders o JOIN order_items oi ON oi.order_id=o.id WHERE o.status='completed' GROUP BY o.id)",
+   "expected": [
+    [
+     1826.76
+    ]
+   ]
+  },
+  {
+   "id": "q08",
+   "q": "How many customers have never placed any order? Return a single number.",
+   "ref": "SELECT COUNT(*) FROM customers c WHERE NOT EXISTS (SELECT 1 FROM orders o WHERE o.customer_id=c.id)",
+   "expected": [
+    [
+     8.0
+    ]
+   ]
+  },
+  {
+   "id": "q09",
+   "q": "For each product category, find the best-selling product by total quantity sold across all orders. Return rows of (category, product name), ties broken alphabetically by product name.",
+   "ref": "SELECT category, name FROM (SELECT p.category category, p.name name, ROW_NUMBER() OVER (PARTITION BY p.category ORDER BY SUM(oi.quantity) DESC, p.name ASC) rn FROM products p JOIN order_items oi ON oi.product_id=p.id GROUP BY p.id) WHERE rn=1",
+   "expected": [
+    [
+     "Books",
+     "Books Item 12"
+    ],
+    [
+     "Electronics",
+     "Electronics Item 11"
+    ],
+    [
+     "Home",
+     "Home Item 3"
+    ],
+    [
+     "Sports",
+     "Sports Item 14"
+    ],
+    [
+     "Toys",
+     "Toys Item 15"
+    ]
+   ]
+  },
+  {
+   "id": "q10",
+   "q": "Among customers who placed at least one completed order, what share placed two or more completed orders? Return a single number between 0 and 1 rounded to 2 decimals.",
+   "ref": "SELECT ROUND(AVG(CASE WHEN n>=2 THEN 1.0 ELSE 0.0 END),2) FROM (SELECT customer_id, COUNT(*) n FROM orders WHERE status='completed' GROUP BY customer_id)",
+   "expected": [
+    [
+     0.96
+    ]
+   ]
+  },
+  {
+   "id": "q11",
+   "q": "What is the median order value of completed orders? Order value is the sum of quantity * unit_price of the order's items. Use the standard median (average of the two middle values if the count is even). Return a single number rounded to 2 decimals.",
+   "ref": "WITH v AS (SELECT SUM(oi.quantity*oi.unit_price) val FROM orders o JOIN order_items oi ON oi.order_id=o.id WHERE o.status='completed' GROUP BY o.id),\n     r AS (SELECT val, ROW_NUMBER() OVER (ORDER BY val) rn, COUNT(*) OVER () n FROM v)\n     SELECT ROUND(AVG(val),2) FROM r WHERE rn IN ((n+1)/2, (n+2)/2)",
+   "expected": [
+    [
+     1725.09
+    ]
+   ]
+  },
+  {
+   "id": "q12",
+   "q": "For each country that has at least one completed order, find the customer with the highest total completed-order spend. Return rows of (country, customer name), ties broken alphabetically by customer name.",
+   "ref": "SELECT country, name FROM (\n      SELECT c.country country, c.name name, ROW_NUMBER() OVER (PARTITION BY c.country ORDER BY SUM(oi.quantity*oi.unit_price) DESC, c.name ASC) rn\n      FROM customers c JOIN orders o ON o.customer_id=c.id JOIN order_items oi ON oi.order_id=o.id\n      WHERE o.status='completed' GROUP BY c.id) WHERE rn=1",
+   "expected": [
+    [
+     "BR",
+     "Dana Rossi"
+    ],
+    [
+     "CN",
+     "Wei Novak"
+    ],
+    [
+     "DE",
+     "Sam Smith"
+    ],
+    [
+     "FR",
+     "Luis Patel"
+    ],
+    [
+     "GB",
+     "Sam Ito"
+    ],
+    [
+     "IN",
+     "Riley Lopez"
+    ],
+    [
+     "JP",
+     "Wei Brown"
+    ],
+    [
+     "US",
+     "Dana Chen"
+    ]
+   ]
+  },
+  {
+   "id": "q13",
+   "q": "Comparing consecutive calendar months of 2025, which month had the largest absolute increase in completed-order revenue versus the immediately preceding calendar month? Only consider February through December. Return the month in YYYY-MM format.",
+   "ref": "WITH mrev AS (SELECT strftime('%Y-%m',o.created_at) m, SUM(oi.quantity*oi.unit_price) rev\n      FROM orders o JOIN order_items oi ON oi.order_id=o.id WHERE o.status='completed' GROUP BY m)\n     SELECT m FROM (SELECT m, rev - LAG(rev) OVER (ORDER BY m) d FROM mrev) WHERE d IS NOT NULL ORDER BY d DESC, m ASC LIMIT 1",
+   "expected": [
+    [
+     "2025-09"
+    ]
+   ]
+  },
+  {
+   "id": "q14",
+   "q": "How many customers have placed at least one order and have ALL of their orders in 'completed' status? Return a single number.",
+   "ref": "SELECT COUNT(*) FROM (SELECT customer_id FROM orders GROUP BY customer_id HAVING SUM(CASE WHEN status<>'completed' THEN 1 ELSE 0 END)=0)",
+   "expected": [
+    [
+     8.0
+    ]
+   ]
+  },
+  {
+   "id": "q15",
+   "q": "Which pair of distinct products appears together in the same order most frequently (counting each order at most once per pair, any order status)? Return one row with the two product names, the alphabetically smaller name first. Break ties by the alphabetically smallest pair.",
+   "ref": "WITH pairs AS (\n      SELECT DISTINCT a.order_id, MIN(pa.name,pb.name) n1, MAX(pa.name,pb.name) n2\n      FROM order_items a JOIN order_items b ON a.order_id=b.order_id AND a.product_id<b.product_id\n      JOIN products pa ON pa.id=a.product_id JOIN products pb ON pb.id=b.product_id)\n     SELECT n1, n2 FROM pairs GROUP BY n1,n2 ORDER BY COUNT(*) DESC, n1 ASC, n2 ASC LIMIT 1",
+   "expected": [
+    [
+     "Books Item 12",
+     "Home Item 3"
+    ]
+   ]
+  },
+  {
+   "id": "q16",
+   "q": "How many days is the longest gap between two consecutive order dates, looking at all distinct order dates in the table (any status)? Return a single integer number of days.",
+   "ref": "WITH d AS (SELECT DISTINCT created_at FROM orders)\n     SELECT CAST(MAX(julianday(created_at)-julianday(prev)) AS INTEGER) FROM (SELECT created_at, LAG(created_at) OVER (ORDER BY created_at) prev FROM d) WHERE prev IS NOT NULL",
+   "expected": [
+    [
+     7.0
+    ]
+   ]
+  },
+  {
+   "id": "q17",
+   "q": "Consider each customer's earliest completed order (break date ties by the smaller order id). What fraction of total completed-order revenue comes from these first orders? Return a single number between 0 and 1 rounded to 2 decimals.",
+   "ref": "WITH ov AS (SELECT o.id, o.customer_id, o.created_at, SUM(oi.quantity*oi.unit_price) val,\n        ROW_NUMBER() OVER (PARTITION BY o.customer_id ORDER BY o.created_at ASC, o.id ASC) rn\n      FROM orders o JOIN order_items oi ON oi.order_id=o.id WHERE o.status='completed' GROUP BY o.id)\n     SELECT ROUND(SUM(CASE WHEN rn=1 THEN val ELSE 0 END)*1.0/SUM(val),2) FROM ov",
+   "expected": [
+    [
+     0.21
+    ]
+   ]
+  },
+  {
+   "id": "q18",
+   "q": "How many completed orders contain products from at least 3 distinct categories? Return a single number.",
+   "ref": "SELECT COUNT(*) FROM (SELECT o.id FROM orders o JOIN order_items oi ON oi.order_id=o.id JOIN products p ON p.id=oi.product_id WHERE o.status='completed' GROUP BY o.id HAVING COUNT(DISTINCT p.category)>=3)",
+   "expected": [
+    [
+     88.0
+    ]
+   ]
+  },
+  {
+   "id": "q19",
+   "q": "Walking through the calendar months of 2025 in order and accumulating completed-order revenue, what is the first month where the cumulative revenue strictly exceeds 200000? Return the month in YYYY-MM format.",
+   "ref": "WITH mrev AS (SELECT strftime('%Y-%m',o.created_at) m, SUM(oi.quantity*oi.unit_price) rev\n      FROM orders o JOIN order_items oi ON oi.order_id=o.id WHERE o.status='completed' GROUP BY m)\n     SELECT m FROM (SELECT m, SUM(rev) OVER (ORDER BY m) c FROM mrev) WHERE c > 200000 ORDER BY m ASC LIMIT 1",
+   "expected": [
+    [
+     "2025-07"
+    ]
+   ]
+  },
+  {
+   "id": "q20",
+   "q": "On average, how many distinct product categories does a completed order contain? Return a single number rounded to 2 decimals.",
+   "ref": "SELECT ROUND(AVG(k),2) FROM (SELECT COUNT(DISTINCT p.category) k FROM orders o JOIN order_items oi ON oi.order_id=o.id JOIN products p ON p.id=oi.product_id WHERE o.status='completed' GROUP BY o.id)",
+   "expected": [
+    [
+     2.12
+    ]
+   ]
+  }
+ ]
+}
